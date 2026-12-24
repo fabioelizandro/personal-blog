@@ -215,7 +215,7 @@ Three families, self-hosted and cut down to the characters the site uses.
 - **Hanken Grotesk** for what the site says about the writing: navigation, the author and the date, section names, buttons.
 - **JetBrains Mono** for code, without ligatures.
 
-Three local fallbacks, "Display Fallback", "Text Fallback" and "Sans Fallback", are the system's serif and sans adjusted to the same widths and heights, so a page does not move when the real faces arrive.
+Local fallbacks stand in until the faces arrive: the serif and sans of a computer or an iPhone, and the serif of an Android phone, adjusted to the same widths and heights, so the page does not move.
 
 **The Full Stop Rule.** The title of a page ends in a full stop in the mark's violet. A title that leads somewhere has none until it is pointed at: then it takes the accent and its full stop, as it will stand on the page it leads to. Nothing is underlined at that size.
 
@@ -233,7 +233,7 @@ A page is up to 88rem wide with a gutter of 5vw.
 
 **The Two Lines Rule.** Every page hangs from the same two lines. At the page edge is a margin for what is said about the writing: the monogram, the date, the names of sections, the year. A gap away is the line all writing hangs from: titles, text, listings, the next post. They hold at 64rem and wider; a narrower window has one line, and what was in the margin stands above what it belongs to. Everything is set from the left.
 
-- **Home**: one sentence saying who writes here and about what; the newest post with its title, its opening and its score at poster size, one row to a section, the names in the margin; then every other post with its score as a passage. On a phone the newest post is a passage too, only larger, so that the next post is near.
+- **Home**: one sentence saying who writes here and about what, and a link to all posts; the newest post with its title, its opening and its score at poster size, one row to a section, the names in the margin; then every other post with its score as a passage. On a phone the newest post is a passage too, only larger, so that the next post is near.
 - **Post**: the author and the date in the margin beside the title, then the contents beside the text, where they stay in sight. In a narrow window the score is one line under the title that stays at the top and opens the contents.
 - **Index**: posts year by year, with the year in the margin and each score as one line, so lengths can be compared at a glance. A whole entry is the link.
 - **End**: every page closes in the last full stop, grown into the ground the next post stands on, with the posts on either side in it.
@@ -264,9 +264,9 @@ One mark for each sentence, in reading order, sized by its number of words, in r
 
 At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read.
 
-A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line. It is never smaller than 3px across, except in the strip. Where a row wraps, the first two marks of a section stay together and so do the last two: no dot is left alone.
+A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line. It is never smaller than 3px across, except in the strip. Where a row wraps, the first two marks of a section are held together and so are the last two: no dot is left alone, in any browser.
 
-Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words open on the side the pointer came from, so they are never in its way, and beside a post they keep to the margin. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line under the score says what the dots are, and turns into the keys to use when a keyboard gets there. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
+Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words open on the side the pointer came from, so they are never in its way, and beside a post they keep to the margin. They stay for a hand that comes to rest on them and give way to one that goes on across them. A finger that comes down beside them puts them away, and does nothing else. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line under the score says what the dots are, and turns into the keys to use when a keyboard gets there. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
 
 ### Navigation
 
@@ -274,19 +274,19 @@ The monogram at the left; Writing, About and the theme switch at the right. The 
 
 ### Contents
 
-Section names, each a link, with its row of the score. In the margin they stay in sight; on a phone they open under the strip, which goes to the top of the window first when there is no room for them below, a whole row is the link, and the same press closes them; so does a press on the dimmed page, and it does nothing else. They open at the section being read, and end in the theme switch, for whoever is far from the top. The current section is set in ink.
+Section names, each a link, with its row of the score. In the margin they stay in sight, with the theme switch under them; on a phone they open under the strip, which goes to the top of the window first when there is no room for them below, a whole row is the link, and the same press closes them; so does a press on the dimmed page, and it does nothing else. They open at the section being read, and end in the theme switch, for whoever is far from the top. The current section is set in ink.
 
-**The One Line Rule.** The reader is where their eye is: a third of the way down the window. That one line decides the dot, the section named and the place remembered, so they never disagree.
+**The One Line Rule.** The reader is where their eye is: a third of the way down the window. That one line decides the dot, the section named and the place remembered, so they never disagree. Between two sections the reader is still in the first.
 
 A heading in the text is a link to itself. Reached for, it says "Copy link", and pressing it does. A finger that lands on one is on its way to scroll, so there it does nothing.
 
 ### Code
 
-On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". A phone wraps to begin with. The choice is remembered, and a wrapped line keeps its indentation. On a phone a listing runs from edge to edge.
+On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". A phone wraps to begin with. The choice is remembered. A wrapped line goes on further in than the code it opens, and keeps its closing brace with the word before, so that it is not read as a new line. Beside the margin the line with the buttons stays in sight for as long as the listing does. On a phone a listing runs from edge to edge.
 
 ### Quotation
 
-Someone else's words, in the display cut and the accent, with no bar, box or marks. The name under them is a label.
+Someone else's words, in the display cut and the accent, under one large opening mark, with no bar or box. The name under them is a label.
 
 ### The way back
 
@@ -309,17 +309,17 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 | What | How | Why |
 |---|---|---|
 | A dot under a hand | swells to about 16px, neighbours move aside, 0.35s | says which sentence is being asked |
-| Between pages | the old text leaves in 0.12s, title and score travel to their new places in 0.45s, the new text arrives behind them | shows where the thing pressed went |
+| Between pages | the old text leaves in 0.12s, the title pressed and the score travel to their new places in 0.45s, the new text arrives behind them | shows where the thing pressed went |
 | Leaving from the end | the ground gathers into the full stop of the next title, 0.48s, and the text comes after it | the end of one piece is the start of the next |
 | Theme | a circle grows from the switch, 0.68s; pressed again, it turns back where it is | shows what changed, and from where |
-| Title's full stop | falls to the line and settles, once, 0.7s | the page has arrived |
+| Title's full stop | falls to the line and settles, once, 0.7s; one that pointing at the title called up comes along with it instead | the page has arrived |
 | Home score | written dot by dot, once, in about a second | says it is read like a line |
 | A sentence gone to | lit for 4s, then goes out over 0.8s | says which one it is |
 | End | grows with the scroll | says the text has ended |
 | Score beside a text | one dot fills at a time | says how far along the reader is |
 | Page not found | the full stop rolls off its title, once, 1.9s | says what happened |
 
-**The In Sight Rule.** Between pages only what is on the screen travels, and nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.
+**The In Sight Rule.** Between pages only what is on the screen travels, a title is always one title that grows and never two that cross, and nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.
 
 Eased state changes use `cubic-bezier(0.16, 1, 0.3, 1)`. Under `prefers-reduced-motion` all of it is still, and every page is complete without it.
 
