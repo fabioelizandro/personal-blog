@@ -415,7 +415,9 @@
     const width = say.offsetWidth;
     const height = say.offsetHeight;
     const edge = Math.max(16, one('.brand').getBoundingClientRect().left);
-    const left = Math.max(edge, Math.min(root.clientWidth - width - edge, x - width / 2));
+    // Beside a post it stops short of the text.
+    const far = dot.closest('.rail') ? prose.getBoundingClientRect().left - 24 : root.clientWidth - edge;
+    const left = Math.max(edge, Math.min(far - width, x - width / 2));
     // Where the name of the section is just above the dot, it stays in sight.
     const name = one('.stave-name', dot.closest('.stave') || say)?.getBoundingClientRect();
     const top = name && name.bottom < y && y - reach - name.top < 48 && left < name.right ? name.top - 4 : y - reach;

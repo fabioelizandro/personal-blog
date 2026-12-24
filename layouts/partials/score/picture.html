@@ -12,22 +12,24 @@
 {{- $block := $dot.Crop "80x80 Center" -}}
 {{- $left := 72.0 }}{{ $right := 1128.0 }}{{ $foot := 570.0 -}}
 
-{{- /* The title is broken as it is on the site, into lines of about the same
-       length and no wider than the title of a post. */ -}}
+{{- /* The title is broken as it is on the site: after its colon first, and
+       then into lines of about the same length. */ -}}
 {{- $long := gt (strings.RuneCount .title) 76 -}}
-{{- $most := cond $long 34 25 -}}
+{{- $most := cond $long 34 31 -}}
 {{- $body := cond $long 48 66 -}}
-{{- $even := div (strings.RuneCount .title) (math.Ceil (div (strings.RuneCount .title) (float $most))) -}}
-{{- $lines := slice }}{{ $line := "" -}}
-{{- range split .title " " -}}
-  {{- $longer := strings.TrimSpace (print $line " " .) -}}
-  {{- $far := math.Abs (sub (strings.RuneCount $longer) $even) -}}
-  {{- if and $line (or (gt (strings.RuneCount $longer) $most) (lt (math.Abs (sub (strings.RuneCount $line) $even)) $far)) -}}
-    {{- $lines = $lines | append $line }}{{ $longer = . -}}
+{{- $lines := slice -}}
+{{- range split (replaceRE `^([^:]+:) ` "$1\n" .title) "\n" -}}
+  {{- $line := "" }}{{ $even := div (strings.RuneCount .) (math.Ceil (div (strings.RuneCount .) (float $most))) -}}
+  {{- range split . " " -}}
+    {{- $longer := strings.TrimSpace (print $line " " .) -}}
+    {{- $far := math.Abs (sub (strings.RuneCount $longer) $even) -}}
+    {{- if and $line (or (gt (strings.RuneCount $longer) $most) (lt (math.Abs (sub (strings.RuneCount $line) $even)) $far)) -}}
+      {{- $lines = $lines | append $line }}{{ $longer = . -}}
+    {{- end -}}
+    {{- $line = $longer -}}
   {{- end -}}
-  {{- $line = $longer -}}
+  {{- with $line }}{{ $lines = $lines | append . }}{{ end -}}
 {{- end -}}
-{{- with $line }}{{ $lines = $lines | append . }}{{ end -}}
 {{- $face := resources.Get "social/title.ttf" -}}
 {{- $filters := slice -}}
 {{- with .by }}{{ $filters = slice (images.Text . (dict "color" "#564B79" "size" 27 "x" 168 "y" 83 "font" (resources.Get "social/label.ttf"))) }}{{ end -}}
