@@ -9,8 +9,9 @@
         <p class="meta"><a href="{{ "about/" | relURL }}" rel="author">{{ site.Title }}</a> <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span>{{ if .Draft }} <span class="tag">Draft</span>{{ end }}</p>
         {{ end }}
     </header>
-    <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}">
+    <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}" aria-describedby="walk">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true "travels" $slug) }}
+        <p class="hint"><span aria-hidden="true">Every dot is a sentence. The yellow one is you.</span> <span class="hint-keys" id="walk">Left and right arrows go through the sentences. Enter reads from there.</span></p>
     </nav>
     <button class="strip" type="button" popovertarget="contents">
         <span class="strip-name"><span class="strip-text">In this {{ cond $isPost "post" "page" }}</span></span>
@@ -18,6 +19,7 @@
     </button>
     <nav class="contents" id="contents" popover aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true) }}
+        <p class="hint"><span aria-hidden="true">Every dot is a sentence. The yellow one is you.</span></p>
         {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     {{- /* A heading becomes a link to itself, unless it already holds one. It is done here and not in a Markdown hook, so that feeds and summaries stay plain. */}}

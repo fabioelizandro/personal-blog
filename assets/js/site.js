@@ -391,7 +391,7 @@
     say.classList.remove('is-shown', 'is-touch');
   };
   const place = () => {
-    const { dot, reach } = picked;
+    const { dot, reach, under: below } = picked;
     const box = dot.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
@@ -402,11 +402,13 @@
     // Where the name of the section is just above the dot, it stays in sight.
     const name = one('.stave-name', dot.closest('.stave') || say)?.getBoundingClientRect();
     const top = name && name.bottom < y && y - reach - name.top < 48 && left < name.right ? name.top - 4 : y - reach;
-    const above = top - height > 8;
+    const above = below ? y + reach + height > innerHeight - 8 : top - height > 8;
     say.style.translate = `${left}px ${above ? top - height : y + reach}px`;
     say.style.setProperty('--ox', `${x - left}px`);
     say.style.setProperty('--oy', above ? '100%' : '0%');
   };
+  let under = false;
+  let drift = 0;
   const pick = (dot, by) => {
     const touch = by === 'touch';
     clearTimeout(leaving);
@@ -420,13 +422,18 @@
     const room = mark.width * (grow - 1) / 2 + 2;
     const row = all('i', dot.parentElement);
     const here = row.indexOf(dot);
+    const before = picked?.dot.parentElement;
     const beside = still.matches ? [] : row.map((other, i) => [other, i - here]).filter(([other, off]) => off && Math.abs(off) <= 7 && Math.abs(shape(other).y - mark.y) <= 4);
     drop();
     const moved = [dot, ...beside.map(([other]) => other)];
     if (!still.matches) dot.style.scale = grow;
     for (const [other, off] of beside) other.style.translate = `${Math.sign(off) * room * Math.exp(-(Math.abs(off) - 1) / 2.6)}px 0`;
     dot.classList.add('is-picked');
-    const mine = { dot, moved, index, by, reach: mark.height * grow / 2 + 10, address: score.dataset.score };
+    // Its words open on the side the pointer came from, never in its way, and
+    // stay on that side while it goes along a row.
+    if (by !== 'mouse') under = false;
+    else if (dot.parentElement !== before) under = drift < -2;
+    const mine = { dot, moved, index, by, under, reach: mark.height * grow / 2 + 10, address: score.dataset.score };
     picked = mine;
     if (by === 'keys') dot.scrollIntoView({ block: 'nearest' });
     sentencesOf(mine.address).then((marks) => {
@@ -446,10 +453,15 @@
       if (by === 'keys') aloud(marks[index].text);
     });
   };
-  const follow = () => {
+  const follow = (e) => {
     if (!picked) return;
     const { index, address } = picked;
     drop();
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
+      const link = Object.assign(document.createElement('a'), { href: `${address}#s${index + 1}`, target: '_blank', rel: 'noopener' });
+      link.dispatchEvent(new MouseEvent('click', { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey }));
+      return;
+    }
     if (address === path && goTo) {
       one('.contents')?.hidePopover?.();
       history.pushState(null, '', `#s${index + 1}`);
@@ -477,7 +489,10 @@
     }
     return best;
   };
+  let lastY = 0;
   document.addEventListener('pointermove', (e) => {
+    drift = drift * 0.6 + Math.max(-6, Math.min(6, e.clientY - lastY));
+    lastY = e.clientY;
     if ((e.pointerType === 'touch' && !e.buttons) || root.classList.contains('playing')) return;
     const dot = nearest(e);
     if (dot) pick(dot, e.pointerType);
@@ -492,11 +507,17 @@
     if (score) sentencesOf(score.dataset.score);
   }, { passive: true });
   document.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('.say')) { follow(); return; }
+    if (e.target instanceof Element && e.target.closest('.say')) { follow(e); return; }
     const dot = nearest(e);
     if (!dot) { drop(); return; }
     pick(dot, hand);
-    if (hand !== 'touch') follow();
+    if (hand !== 'touch') follow(e);
+  });
+  // The middle button opens a sentence in a tab of its own, as it does a link.
+  document.addEventListener('mousedown', (e) => { if (e.button === 1 && nearest(e)) e.preventDefault(); });
+  document.addEventListener('auxclick', (e) => {
+    const dot = e.button === 1 && nearest(e);
+    if (dot) { pick(dot, 'mouse'); follow(e); }
   });
 
   // With a keyboard, the arrows walk the sentences from a section's name or a
@@ -549,7 +570,9 @@
   const narrow = matchMedia('(max-width: 45.99rem)');
   let chosen = memory.get('fe-wrap');
   const wrapping = () => chosen ?? narrow.matches;
-  const listings = all('.code').map((box) => {
+  const listings = all('.code').map((box, i, every) => {
+    // Several listings on a page are told apart by their names.
+    const called = `${box.dataset.lang}${box.dataset.lang === 'Code' ? '' : ' code'}${every.length > 1 ? `, ${i + 1} of ${every.length}` : ''}`;
     const pre = one('pre', box);
     const code = one('code', pre);
     const tools = document.createElement('div');
@@ -557,9 +580,11 @@
     const wrap = document.createElement('button');
     wrap.type = 'button';
     wrap.textContent = 'Wrap lines';
+    wrap.setAttribute('aria-label', `Wrap lines, ${called}`);
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.textContent = 'Copy';
+    copy.setAttribute('aria-label', `Copy ${called}`);
     let copyTimer;
     copy.addEventListener('click', async () => {
       try {
@@ -582,11 +607,11 @@
       line.style.setProperty('--tabs', tabs.length);
       line.style.setProperty('--spaces', spaces.length);
     });
-    return { box, pre, wrap };
+    return { box, pre, wrap, called };
   });
   if (listings.length) {
     // Offered only where a line runs out of the window, and remembered.
-    const fit = () => listings.forEach(({ box, pre, wrap }) => {
+    const fit = () => listings.forEach(({ box, pre, wrap, called }) => {
       box.classList.remove('is-wrapped');
       const over = pre.scrollWidth > pre.clientWidth + 1;
       wrap.hidden = !over;
@@ -594,7 +619,8 @@
       box.classList.toggle('is-wrapped', over && wrapping());
       box.classList.toggle('is-over', over && !wrapping());
       // Something to stop at with the keyboard only where it can be scrolled.
-      over && !wrapping() ? pre.setAttribute('tabindex', '0') : pre.removeAttribute('tabindex');
+      const names = { tabindex: '0', role: 'group', 'aria-label': called };
+      for (const [name, value] of Object.entries(names)) over && !wrapping() ? pre.setAttribute(name, value) : pre.removeAttribute(name);
     });
     listings.forEach(({ wrap }) => wrap.addEventListener('click', () => { chosen = !wrapping(); memory.set('fe-wrap', chosen); fit(); }));
     let width = 0;

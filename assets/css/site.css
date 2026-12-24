@@ -297,8 +297,10 @@ h1, h2, h3, p { margin: 0; }
 }
 .hint { display: none; color: var(--ink-2); font: 400 0.9375rem/1.5 var(--sans); }
 .js .hint { display: block; }
-.hint-keys, .entry:has(:is(.stave-name, .entry-title a):focus-visible) .hint > :first-child { display: none; }
-.entry:has(:is(.stave-name, .entry-title a):focus-visible) .hint-keys { display: inline; }
+.hint-keys, :is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint > :first-child { display: none; }
+:is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint-keys { display: inline; }
+:is(.rail, .contents) .hint { margin-top: 1.5rem; }
+.rail .hint { max-width: var(--rail); }
 
 /* As a passage: any other post on the home page, wrapped like a paragraph. */
 .is-passage { display: block; font-size: clamp(0.875rem, 0.5rem + 0.9vw, 1.375rem); line-height: 1.6; text-wrap: balance; cursor: pointer; }
@@ -399,6 +401,9 @@ h1, h2, h3, p { margin: 0; }
 .entry.is-lead .entry-desc { margin-top: 1.25rem; }
 .entry .hint { margin-top: 1.75rem; }
 .entry .hint + .entry-score { margin-top: 0.75rem; }
+/* What is not a dot or a name there belongs to the link of the whole entry. */
+.entry-score { pointer-events: none; }
+.entry-score :is(.marks, .stave-name) { pointer-events: auto; }
 .resume { margin-top: 0.5rem; font: 500 0.9375rem/1.4 var(--sans); }
 .resume a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
@@ -424,7 +429,7 @@ h1, h2, h3, p { margin: 0; }
 @media (min-width: 64rem) {
   .opener { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; }
   .opener h1 { grid-column: 2; }
-  .opener .meta { grid-area: 1 / 1; display: grid; margin: 0; }
+  .opener .meta { grid-area: 1 / 1; display: grid; justify-items: start; margin: 0; }
 }
 /* A phone on its side: the title steps back, so that the first screen has text on it. */
 @media (max-height: 30rem) {
@@ -527,6 +532,8 @@ h1, h2, h3, p { margin: 0; }
   color: var(--ink);
 }
 html:has(.contents:popover-open) { overflow: hidden; }
+/* A press on the dimmed page closes the contents, and does nothing else. */
+html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
 /* The line that opened it stays bright, and closes it. */
 .contents::backdrop { top: var(--from, 0px); background: rgb(18 10 40 / 0.45); }
 /* A whole row is the link, name and dots together. */
@@ -671,7 +678,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .end-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; color: var(--ink-2); font: 400 0.9375rem/1.4 var(--sans); }
 .end-row nav { display: flex; gap: 1.5rem; margin-left: auto; }
 @media (min-width: 64rem) { .end-row { display: grid; grid-template-columns: var(--rail) auto 1fr; column-gap: var(--gap); } }
-.end-row .end-mark { position: relative; flex: none; text-decoration: none; }
+.end-row .end-mark { position: relative; flex: none; justify-self: start; text-decoration: none; }
 /* Room for a finger to take hold of the full stop. */
 .grip { position: absolute; left: 0.77rem; top: 0.69rem; width: 2.5rem; height: 2.5rem; touch-action: pan-y; }
 .end-mark .mark { width: 2.75rem; height: 2.75rem; margin-left: -0.27rem; }
