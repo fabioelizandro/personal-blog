@@ -45,49 +45,49 @@ colors:
   night-end-mark-soft: "#7A66C6"
 typography:
   display:
-    fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
-    fontSize: "clamp(2.375rem, calc(var(--column) / 15.6), 4rem)"
+    fontFamily: "'Literata Display', 'Display Fallback', 'Display Android', Georgia, 'Times New Roman', serif"
+    fontSize: "min(10.1vw, clamp(2.375rem, calc(var(--column) / 15.6), 4rem))"
     fontWeight: 300
     lineHeight: 1.04
     letterSpacing: "-0.026em"
   headline:
-    fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
+    fontFamily: "'Literata Display', 'Display Fallback', 'Display Android', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.75rem, 1.55rem + 0.85vw, 2.25rem)"
     fontWeight: 300
     lineHeight: 1.15
     letterSpacing: "-0.018em"
   title:
-    fontFamily: "Literata, 'Text Fallback', Georgia, 'Times New Roman', serif"
+    fontFamily: "Literata, 'Text Fallback', 'Text Android', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.25rem, 1.18rem + 0.22vw, 1.375rem)"
     fontWeight: 600
     lineHeight: 1.3
     letterSpacing: "-0.006em"
   row:
-    fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
+    fontFamily: "'Literata Display', 'Display Fallback', 'Display Android', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem)"
     fontWeight: 300
     lineHeight: 1.2
     letterSpacing: "-0.014em"
   entry:
-    fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
+    fontFamily: "'Literata Display', 'Display Fallback', 'Display Android', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem)"
     fontWeight: 300
     lineHeight: 1.14
     letterSpacing: "-0.018em"
   hello:
-    fontFamily: "Literata, 'Text Fallback', Georgia, 'Times New Roman', serif"
+    fontFamily: "Literata, 'Text Fallback', 'Text Android', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.25rem, 1.17rem + 0.35vw, 1.5rem)"
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: "-0.006em"
   quotation:
-    fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
+    fontFamily: "'Literata Display', 'Display Fallback', 'Display Android', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.375rem, 1.25rem + 0.55vw, 1.625rem)"
     fontWeight: 300
     lineHeight: 1.42
     letterSpacing: "-0.008em"
   body:
-    fontFamily: "Literata, 'Text Fallback', Georgia, 'Times New Roman', serif"
+    fontFamily: "Literata, 'Text Fallback', 'Text Android', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.125rem, 1.07rem + 0.24vw, 1.25rem)"
     fontWeight: 400
     lineHeight: 1.65
