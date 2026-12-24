@@ -11,6 +11,7 @@
 {{- if .fit -}}
   {{- range $sections }}{{ $units = add $units 1.2 }}{{ range .marks }}{{ $units = add $units 0.68 (mul 0.5 .size) }}{{ end }}{{ end -}}
 {{- end -}}
+{{- $fit := .fit -}}
 <span class="score-line {{ .class }}" data-score="{{ .page.RelPermalink }}"{{ if .fit }} style="--units:{{ printf "%.1f" (sub $units 1.2) }}"{{ end }} aria-hidden="true">
-  {{- range $sections }}<span class="marks">{{ partial "score/marks.html" .marks }}</span>{{ end -}}
+  {{- range $sections }}<span class="marks">{{ partial "score/marks.html" (dict "marks" .marks "loose" $fit) }}</span>{{ end -}}
 </span>

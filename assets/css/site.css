@@ -3,8 +3,9 @@
 
 /* ---------- Type ----------
    One serif cut for two sizes: a light one for titles and a sturdier one for
-   text. The two fallbacks are the system serif and sans stretched to the same
-   widths, so nothing moves when the real faces arrive. */
+   text. The fallbacks are the serif and sans of a computer or an iPhone, and the
+   serif of an Android phone, stretched to the same widths, so nothing moves when
+   the real faces arrive. */
 
 @font-face { font-family: "Literata Display"; font-weight: 300; font-display: swap; src: url("/fonts/literata-display.woff2") format("woff2"); }
 @font-face { font-family: "Literata"; font-weight: 400 600; font-display: swap; src: url("/fonts/literata-text.woff2") format("woff2"); }
@@ -13,6 +14,8 @@
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; font-display: swap; src: url("/fonts/jetbrains-mono.woff2") format("woff2"); }
 @font-face { font-family: "Display Fallback"; src: local("Georgia"); ascent-override: 117.7%; descent-override: 30.8%; line-gap-override: 0%; }
 @font-face { font-family: "Text Fallback"; src: local("Georgia"); size-adjust: 107%; ascent-override: 110%; descent-override: 28.8%; line-gap-override: 0%; }
+@font-face { font-family: "Display Android"; src: local("Noto Serif"), local("NotoSerif"); size-adjust: 93.5%; ascent-override: 125.9%; descent-override: 32.9%; line-gap-override: 0%; }
+@font-face { font-family: "Text Android"; src: local("Noto Serif"), local("NotoSerif"); size-adjust: 98.6%; ascent-override: 119.4%; descent-override: 31.2%; line-gap-override: 0%; }
 @font-face { font-family: "Sans Fallback"; src: local("Arial"); size-adjust: 101.7%; ascent-override: 98.3%; descent-override: 29.8%; line-gap-override: 0%; }
 
 /* ---------- Tokens ---------- */
@@ -38,8 +41,8 @@
   --code-type: #134E7C;
   --code-comment: #4C4269;
 
-  --display: "Literata Display", "Display Fallback", Georgia, "Times New Roman", serif;
-  --serif: "Literata", "Text Fallback", Georgia, "Times New Roman", serif;
+  --display: "Literata Display", "Display Fallback", "Display Android", Georgia, "Times New Roman", serif;
+  --serif: "Literata", "Text Fallback", "Text Android", Georgia, "Times New Roman", serif;
   --sans: "Hanken Grotesk", "Sans Fallback", ui-sans-serif, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -57,7 +60,7 @@
      size, so that it breaks into the same lines wherever it stands. */
   --column: calc(min(100vw, 88rem) - 2 * var(--gutter) - var(--hang));
   --title: min(100%, 15.6em);
-  --title-size: clamp(2.375rem, calc(var(--column) / 15.6), 4rem);
+  --title-size: min(10.1vw, clamp(2.375rem, calc(var(--column) / 15.6), 4rem));
   --settle: cubic-bezier(0.16, 1, 0.3, 1);
 
   color-scheme: light;
@@ -230,6 +233,7 @@ h1, h2, h3, p { margin: 0; }
    whoever is reading there is far from the top of the page. */
 .theme.is-worded { display: flex; justify-content: space-between; align-items: center; width: calc(100% + 0.25rem); margin: 0.75rem 0 -0.75rem; font: 500 0.9375rem/1.35 var(--sans); }
 .theme.is-worded[hidden] { display: none; }
+.rail .theme.is-worded { justify-content: flex-start; gap: 0.625rem; width: fit-content; height: 2.75rem; margin: 0.375rem 0 0; }
 
 /* ---------- The score ----------
    A score is set like type: every measure is in ems, so its font size is its
@@ -254,6 +258,7 @@ h1, h2, h3, p { margin: 0; }
   vertical-align: middle;
 }
 .marks .p { margin-right: calc(0.5em - 1px); }
+.held { display: inline-flex; align-items: center; vertical-align: middle; }
 .marks .q { --hole: calc(var(--dot) - max(1.25px, 0.13em)); background-image: radial-gradient(circle, transparent calc(var(--hole) - 0.3px), currentColor calc(var(--hole) + 0.3px), currentColor calc(var(--dot) - 0.3px), transparent calc(var(--dot) + 0.3px)); }
 /* Large enough to see it, the violet is laid on like ink: thin for a short
    sentence, full for a long one. */
@@ -312,9 +317,6 @@ h1, h2, h3, p { margin: 0; }
 /* As a passage: any other post on the home page, wrapped like a paragraph. */
 .is-passage { display: block; font-size: clamp(0.875rem, 0.5rem + 0.9vw, 1.375rem); line-height: 1.6; text-wrap: balance; cursor: pointer; }
 .is-passage .marks { margin-right: 0.9em; }
-/* Where a row may break is said mark by mark. */
-.marks { white-space: nowrap; }
-.marks wbr { white-space: normal; }
 .is-lead .is-passage { font-size: min(4.4vw, 1.5rem); }
 @media (min-width: 46rem) { .is-lead .is-passage { display: none; } }
 @media (max-width: 45.99rem) { .is-poster { display: none; } }
@@ -335,7 +337,7 @@ h1, h2, h3, p { margin: 0; }
 /* Beside a text it may run out into the gap, and its longest row sets its size. */
 .is-contents { --room: calc(100vw - 2 * var(--gutter)); display: grid; gap: 0.875rem; font-size: clamp(0.3125rem, calc(var(--room) / (1.05 * var(--longest))), 0.5625rem); }
 .rail .is-contents { --room: calc(var(--rail) + var(--gap) - 1.75rem); }
-.rail .stave-name { max-width: var(--rail); }
+.rail .stave-name { max-width: var(--rail); position: relative; z-index: 2; }
 .is-contents .marks i { margin-right: calc(0.24em - 1px); }
 .is-contents .marks .p { margin-right: calc(0.5em - 1px); }
 .is-contents .marks :is(.c, .g) { margin-right: 0.24em; }
@@ -395,6 +397,10 @@ h1, h2, h3, p { margin: 0; }
   letter-spacing: -0.006em;
   text-wrap: balance;
 }
+.hello h1 { display: inline; font: inherit; }
+.hello h1::after { content: " "; }
+@media (max-width: 45.99rem) { .hello { text-wrap: pretty; } }
+.hello a { white-space: nowrap; }
 .entries { padding-bottom: clamp(4rem, 9vw, 8rem); }
 .entry { position: relative; padding: clamp(2.5rem, 5vw, 4rem) 0; border-top: 1px solid var(--line); }
 /* Its title, date and opening are the way into a post; its dots have their own. */
@@ -428,7 +434,7 @@ h1, h2, h3, p { margin: 0; }
 .opener h1 {
   width: var(--title);
   view-transition-class: title;
-  font: 300 min(12vw, var(--title-size))/1.04 var(--display);
+  font: 300 var(--title-size)/1.04 var(--display);
   letter-spacing: -0.026em;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -483,7 +489,10 @@ h1, h2, h3, p { margin: 0; }
 .year h2 { color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); font-variant-numeric: tabular-nums; }
 /* A whole entry is the link. */
 .index li { position: relative; padding: 1.125rem 0 1.625rem; text-wrap: balance; }
-.index .title-link { view-transition-class: title; }
+.index :is(h2, h3) { font: inherit; }
+.index .title-link { display: block; view-transition-class: title; }
+/* On its way to being the title of a page it breaks as it will break there. */
+.index .title-link.is-leaving { width: min(var(--title), var(--column) * 0.6); }
 .index .marks { pointer-events: none; }
 .index .resume { margin: 0; }
 .index .resume a { position: relative; z-index: 1; min-height: 0; margin: -0.25rem 0; padding: 0.25rem 0; font: inherit; letter-spacing: 0; font-weight: 500; color: var(--accent); }
@@ -542,9 +551,9 @@ h1, h2, h3, p { margin: 0; }
   background: var(--ground);
   color: var(--ink);
 }
-html:has(.contents:popover-open) { overflow: hidden; }
+html.is-open { overflow: hidden; }
 /* A press on the dimmed page closes the contents, and does nothing else. */
-html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
+html.is-open :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
 /* The line that opened it stays bright, and closes it. */
 .contents::backdrop { top: var(--from, 0px); background: rgb(18 10 40 / 0.45); }
 /* A whole row is the link, name and dots together. */
@@ -584,11 +593,10 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
 .prose h3 { margin: 2em 0 0.4em; font: 600 clamp(1.25rem, 1.18rem + 0.22vw, 1.375rem)/1.3 var(--serif); letter-spacing: -0.006em; }
 .prose h2 + h3 { margin-top: 1.2em; }
 .prose .anchor { color: inherit; text-decoration-color: transparent; text-underline-offset: 0.14em; }
-.prose .anchor:hover { text-decoration-color: var(--mark-soft); }
 /* It says what it does when it is reached for, and takes no room for that. */
 .prose .anchor::after { content: "Copy link"; content: "Copy link" / ""; display: inline-block; width: 0; text-indent: 0.8em; color: var(--ink-2); font: 500 0.9375rem/1 var(--sans); letter-spacing: 0; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .prose .anchor:focus-visible::after { opacity: 1; }
-@media (hover: hover) { .prose .anchor:hover::after { opacity: 1; } }
+@media (hover: hover) { .prose .anchor:hover { text-decoration-color: var(--mark-soft); } .prose .anchor:hover::after { opacity: 1; } }
 /* Where the keyboard has been put by going to a sentence; the sentence itself is lit. */
 .prose [tabindex="-1"]:focus { outline: none; }
 .prose strong { font-weight: 600; }
@@ -606,6 +614,7 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
 
 /* Someone else's words, in the lighter and larger voice. */
 .prose blockquote { margin: 2.25em 0; color: var(--accent); font: 300 clamp(1.375rem, 1.25rem + 0.55vw, 1.625rem)/1.42 var(--display); letter-spacing: -0.008em; }
+.prose blockquote::before { content: "“"; content: "“" / ""; display: block; height: 0.5em; margin-left: -0.04em; color: var(--mark); font-size: 3.5em; line-height: 1; }
 .prose blockquote p { margin-bottom: 0.6em; }
 .prose blockquote p:last-child { margin-bottom: 0; }
 .prose blockquote .attribution { color: var(--ink-2); font: 500 0.9375rem/1.4 var(--sans); letter-spacing: 0; }
@@ -626,9 +635,11 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
 .code::before { content: attr(data-lang); display: flex; align-items: center; height: 2.75rem; padding: 0 var(--gutter); color: var(--ink-2); font: 500 0.8125rem/1 var(--sans); }
 .code .highlight { margin: 0; }
 .code pre { margin: 0; padding: 0 var(--gutter) 1.375rem; overflow-x: auto; font: 400 0.8125rem/1.7 var(--mono); tab-size: var(--tab); scrollbar-width: thin; scrollbar-color: var(--mark-soft) transparent; }
+.prose pre:focus-visible { outline-offset: -2px; }
 .code pre code { display: inline-block; min-width: 100%; padding: 0; background: none; font: inherit; }
 .code.is-wrapped pre code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
-.code.is-wrapped .line { --hang: calc((var(--tabs, 0) * var(--tab) + var(--spaces, 0) + var(--tab)) * 1ch); display: block; padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
+.code.is-wrapped .held-code { white-space: pre; }
+.code.is-wrapped .line { --hang: calc((var(--tabs, 0) * var(--tab) + var(--spaces, 0) + 2 * var(--tab)) * 1ch); display: block; padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
 .code-tools { position: absolute; top: 0; right: calc(var(--gutter) - 0.75rem); display: flex; }
 .code-tools button { min-width: 4.25rem; height: 2.75rem; padding: 0 0.75rem; text-align: right; border: 0; background: none; color: var(--accent); font: 500 0.8125rem/1 var(--sans); cursor: pointer; }
 .code-tools button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: currentColor; }
@@ -644,6 +655,10 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
 @media (min-width: 64rem) {
   .code { width: calc(var(--column) + 1.5rem); margin-left: -1.5rem; }
   .code pre { font-size: clamp(0.875rem, 0.495rem + 0.595vw, 1rem); line-height: 1.65; }
+  /* The line with its buttons stays in sight for as long as the listing does. */
+  .code::before, .code-tools { position: sticky; top: 0; z-index: 1; }
+  .code::before { border-radius: inherit; background: var(--fill); }
+  .code-tools { justify-content: flex-end; width: fit-content; height: 2.75rem; margin: -2.75rem 0.75rem 0 auto; }
 }
 
 .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) { color: var(--code-comment); font-style: italic; }
@@ -688,6 +703,8 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
 .onward .is-thread { margin-top: 1.125rem; font-size: 0.5rem; }
 @media (min-width: 64rem) {
   .onward { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+  /* Two titles side by side still break as they do on their own pages. */
+  .onward-title { font-size: clamp(1.375rem, (var(--column) - var(--gap)) / 2 / 15.05, 1.75rem); }
 }
 .end-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; color: var(--ink-2); font: 400 0.9375rem/1.4 var(--sans); }
 .end-row nav { display: flex; gap: 1.5rem; margin-left: auto; }
@@ -729,6 +746,8 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
 .playing, .playing * { cursor: none !important; }
 .grabbing, .grabbing * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 .playing a { -webkit-tap-highlight-color: transparent; }
+/* A press ends the game and does nothing else, so nothing answers the bar passing over it. */
+@media (pointer: fine) { .playing :is(main, .site-nav, .theme, .strip, .end) { pointer-events: none; } }
 .play { position: fixed; inset: 0; z-index: 12; width: 100%; height: 100%; pointer-events: none; }
 .play-hint {
   position: fixed;
@@ -763,7 +782,7 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
    without it every page is complete. */
 
 @media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
+  .is-settled { scroll-behavior: smooth; }
 
   /* Between pages the title and the score travel to their new places, and the
      reader's dot goes with them along the menu. */
@@ -776,11 +795,16 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
   ::view-transition { background: var(--ground); }
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
   ::view-transition-old(root), ::view-transition-old(*):only-child { animation-duration: 0.12s; }
-  ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: 0.06s; animation-fill-mode: both; }
-  .carries::view-transition-new(root), .carries::view-transition-new(*):only-child { animation-delay: 0.16s; }
-  .gathering::view-transition-new(root), .gathering::view-transition-new(*):only-child { animation-delay: 0.2s; }
+  ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: var(--wait, 0.06s); animation-fill-mode: both; }
+  .carries { --wait: 0.16s; }
+  .gathering { --wait: 0.2s; }
   .no-header .site-header, .no-header .site-nav a.is-active span::after { view-transition-name: none; }
-  ::view-transition-old(.title), ::view-transition-new(.title) { animation-duration: 0.12s; }
+  /* A title breaks the same way on both pages, so it is one title that grows,
+     never two that cross. One without a counterpart comes or goes with the text. */
+  html:not(.gathering)::view-transition-old(.title) { opacity: 0; animation: none; }
+  html:not(.gathering)::view-transition-new(.title) { animation: none; }
+  html:not(.gathering)::view-transition-old(.title):only-child { animation: gone 0.12s both; }
+  html:not(.gathering)::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.06s) both; }
   ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.4s; }
   /* Rows travel only where both pages have them. */
   @media (max-width: 63.99rem) { .is-poster .marks { view-transition-name: none !important; } }
@@ -796,8 +820,9 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
   /* The full stop closes the title. */
   .opener .stop { display: inline-block; transform-origin: 50% 92%; animation: land 0.7s 0.2s backwards; }
 
-  /* One that has just gathered lands where it is. */
-  :is(.gathering, .gathered) .opener .stop { animation: none; }
+  /* One that has just gathered lands where it is, and one that the pointer had
+     called up under the link came along with its title. */
+  :is(.gathering, .gathered, .closed) .opener .stop { animation: none; }
   .gathered h1 .stop { display: inline-block; transform-origin: 50% 92%; animation: press 0.32s var(--settle); }
 
   .page-lost .opener .stop { animation: roll 1.9s 0.5s both; }
@@ -830,6 +855,8 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
   .contents:popover-open::backdrop { opacity: 1; }
   @starting-style { .contents:popover-open::backdrop { opacity: 0; } }
 }
+@keyframes gone { from { opacity: 1; } to { opacity: 0; } }
+@keyframes come { from { opacity: 0; } }
 @keyframes press { from { scale: 1.3 0.7; } 45% { scale: 0.92 1.1; } }
 @keyframes land {
   from { translate: 0 -0.5em; opacity: 0; scale: 0.6; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }

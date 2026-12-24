@@ -27,6 +27,11 @@
   const aloudEl = one('.aloud');
   const aloud = (text) => { aloudEl.textContent = text; };
 
+  // Until everything has arrived a page goes to its places at once, for a slow
+  // scroll would miss what still moves.
+  const loaded = new Promise((done) => { document.readyState === 'complete' ? done() : addEventListener('load', done, { once: true }); });
+  Promise.all([loaded, document.fonts?.ready]).then(() => setTimeout(() => root.classList.add('is-settled'), 100));
+
   /* ---------- Theme ----------
      The switch is a full stop that grows until it is the page. A choice that
      matches the system is not a choice, and is forgotten. */
@@ -61,8 +66,9 @@
       if (!document.startViewTransition || still.matches) { turnTheme(); return; }
       if (turning) { turning.back(); return; }
       const box = button.getBoundingClientRect();
-      const x = box.left + box.width / 2;
-      const y = box.top + box.height / 2;
+      const moon = one('svg', button).getBoundingClientRect();
+      const x = moon.left + moon.width / 2;
+      const y = moon.top + moon.height / 2;
       const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       root.classList.add('is-turning');
       const turn = document.startViewTransition(turnTheme);
@@ -213,6 +219,8 @@
       const line = scrollY + tall * eye;
       let next = ends.findIndex((end) => end > line);
       if (next < 0) next = marks.length - 1;
+      // Between two sections the reader is still on the last words of the first.
+      else if (next && begins[next] > line) next -= 1;
       // Whoever has just asked for a place is there, until they move on.
       if (held && held.y !== null && Math.abs(scrollY - held.y) > 4) held = null;
       if (held) next = held.mark;
@@ -281,13 +289,16 @@
     // Going to a sentence: it is brought to the eye and lit for a moment, and
     // the keyboard goes on from there.
     let litTimer;
+    const bring = (index, quick) => {
+      const top = rangeOf(marks[index]).getBoundingClientRect().top + scrollY - innerHeight * 0.32;
+      scrollTo({ top, behavior: quick || still.matches ? 'instant' : 'smooth' });
+      hold(index);
+    };
     goTo = (index, quick) => {
       const mark = marks[index];
       if (!mark) return;
       const range = rangeOf(mark);
-      const top = range.getBoundingClientRect().top + scrollY - innerHeight * 0.32;
-      scrollTo({ top, behavior: quick || still.matches ? 'instant' : 'smooth' });
-      hold(index);
+      bring(index, quick);
       const block = mark.element || mark.nodes[0].parentElement.closest('p, li, blockquote, td, th, div');
       if (!block.hasAttribute('tabindex')) block.tabIndex = -1;
       block.focus({ preventScroll: true });
@@ -309,6 +320,14 @@
       return Boolean(asked);
     };
     addEventListener('hashchange', () => fromAddress(false));
+    // A page opened at one of its places stays there while the typefaces arrive
+    // and the code is wrapped, until the reader moves.
+    const settle = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const asked = Number(/^s(\d+)$/.exec(id)?.[1]);
+      if (marks[asked - 1]) bring(asked - 1, true);
+      else { document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }); toSection(id); }
+    };
 
     // Where the reader stopped. A piece barely begun or nearly done is not
     // something to come back to.
@@ -317,6 +336,14 @@
     // was, which may be far from the place in the address.
     const back = /^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type);
     const sent = !back && fromAddress(true);
+    if (!back && location.hash) {
+      let moved = false;
+      for (const kind of ['wheel', 'touchstart', 'mousedown', 'keydown']) addEventListener(kind, () => { moved = true; }, { passive: true, once: true });
+      const again = () => { if (!moved) settle(); };
+      requestAnimationFrame(again);
+      loaded.then(again);
+      document.fonts?.ready.then(() => requestAnimationFrame(again));
+    }
     // The place someone stopped at is theirs, and not for the address they share.
     if (sent && stopped && location.hash === `#s${stopped.at + 1}`) history.replaceState(history.state, '', path);
     const keep = () => {
@@ -336,12 +363,13 @@
       resume.type = 'button';
       resume.className = 'back-to';
       resume.textContent = resumeWords(stopped);
-      resume.addEventListener('click', () => { resume.remove(); goTo(stopped.at); });
+      const leave = () => { resume.classList.remove('is-shown'); setTimeout(() => resume.remove(), 300); };
+      resume.addEventListener('click', () => { leave(); goTo(stopped.at); });
       one('.opener', piece).append(resume);
       requestAnimationFrame(() => resume.classList.add('is-shown'));
       addEventListener('scroll', function gone() {
         if (scrollY < innerHeight * 0.75) return;
-        resume.remove();
+        leave();
         removeEventListener('scroll', gone);
       }, { passive: true });
     }
@@ -350,6 +378,7 @@
       // It opens from the strip, wherever the strip is. Where there is no room
       // for it below, the strip goes to the top of the window first.
       contents.addEventListener('beforetoggle', (e) => {
+        root.classList.toggle('is-open', e.newState === 'open');
         if (e.newState !== 'open') return;
         contents.style.display = 'block';
         const needs = contents.scrollHeight + 32;
@@ -399,13 +428,16 @@
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, width, height: round ? width : box.height };
   };
   let leaving;
+  let entered = null;
   const drop = () => {
     clearTimeout(leaving);
     if (!picked) return;
     for (const dot of picked.moved) { dot.style.scale = ''; dot.style.translate = ''; }
     picked.dot.classList.remove('is-picked');
     picked = null;
+    entered = null;
     say.classList.remove('is-shown', 'is-touch');
+    say.style.pointerEvents = 'none';
   };
   const place = () => {
     const { dot, reach, under: below } = picked;
@@ -439,9 +471,10 @@
     // It swells, and the others on its line make room.
     const grow = mark.width > 48 ? 1.12 : Math.max(1.35, Math.min(2.6, 16 / mark.width));
     const room = mark.width * (grow - 1) / 2 + 2;
-    const row = all('i', dot.parentElement);
+    const line = dot.closest('.marks');
+    const row = all('i', line);
     const here = row.indexOf(dot);
-    const before = picked?.dot.parentElement;
+    const before = picked?.line;
     const beside = still.matches ? [] : row.map((other, i) => [other, i - here]).filter(([other, off]) => off && Math.abs(off) <= 7 && Math.abs(shape(other).y - mark.y) <= 4);
     drop();
     const moved = [dot, ...beside.map(([other]) => other)];
@@ -451,8 +484,8 @@
     // Its words open on the side the pointer came from, never in its way, and
     // stay on that side while it goes along a row.
     if (by !== 'mouse') under = false;
-    else if (dot.parentElement !== before) under = drift < -2;
-    const mine = { dot, moved, index, by, under, reach: mark.height * grow / 2 + 10, address: score.dataset.score };
+    else if (line !== before) under = drift < -2;
+    const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 10, address: score.dataset.score };
     picked = mine;
     if (by === 'keys') dot.scrollIntoView({ block: 'nearest' });
     sentencesOf(mine.address).then((marks) => {
@@ -469,6 +502,7 @@
       }
       place();
       say.classList.add('is-shown');
+      say.style.pointerEvents = '';
       if (by === 'keys') aloud(marks[index].text);
     });
   };
@@ -496,8 +530,8 @@
 
   // In the contents that open on a phone a whole row is a link, dots and all.
   const TALKS = ':is(.is-poster, .is-passage, .rail .is-contents)';
-  const nearest = (e) => {
-    const holder = e.target instanceof Element && e.target.closest(`${TALKS} .marks`);
+  const nearest = (e, on = e.target) => {
+    const holder = on instanceof Element && on.closest(`${TALKS} .marks`);
     if (!holder) return null;
     let best = null;
     let least = 26;
@@ -508,13 +542,25 @@
     }
     return best;
   };
-  let last = { clientY: 0, timeStamp: 0 };
+  let last = { clientX: 0, clientY: 0, timeStamp: 0 };
+  let speed = 0;
   document.addEventListener('pointermove', (e) => {
     // Which way the hand is going, up or down, over its last few moves.
-    drift = (e.timeStamp - last.timeStamp > 120 ? 0 : drift * 0.6) + Math.max(-6, Math.min(6, e.clientY - last.clientY));
+    const rested = e.timeStamp - last.timeStamp > 120;
+    drift = (rested ? 0 : drift * 0.6) + Math.max(-6, Math.min(6, e.clientY - last.clientY));
+    speed = rested ? 0 : speed * 0.6 + 0.4 * Math.hypot(e.clientX - last.clientX, e.clientY - last.clientY) / Math.max(1, e.timeStamp - last.timeStamp);
     last = e;
     if ((e.pointerType === 'touch' && !e.buttons) || root.classList.contains('playing')) return;
-    const dot = nearest(e);
+    let dot = nearest(e);
+    // The words stay for a hand that comes to rest on them. One that goes on
+    // over them is on its way to what lies beneath, and gets it.
+    if (say.contains(e.target)) {
+      entered ??= e;
+      if (speed > 0.3 && Math.hypot(e.clientX - entered.clientX, e.clientY - entered.clientY) > 12) {
+        drop();
+        dot = nearest(e, document.elementFromPoint(e.clientX, e.clientY));
+      }
+    } else entered = null;
     if (dot) pick(dot, e.pointerType);
     else if (picked && e.pointerType !== 'touch') {
       // The words can be reached for and stay while the pointer is on them.
@@ -533,6 +579,13 @@
     pick(dot, hand);
     if (hand !== 'touch') follow(e);
   });
+  // A finger that comes down beside the words puts them away, and that is all.
+  document.addEventListener('click', (e) => {
+    if (hand !== 'touch' || !say.classList.contains('is-shown') || say.contains(e.target) || nearest(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    drop();
+  }, true);
   // The middle button opens a sentence in a tab of its own, as it does a link.
   document.addEventListener('mousedown', (e) => { if (e.button === 1 && nearest(e)) e.preventDefault(); });
   document.addEventListener('auxclick', (e) => {
@@ -590,6 +643,18 @@
   const narrow = matchMedia('(max-width: 45.99rem)');
   let chosen = memory.get('fe-wrap');
   const wrapping = () => chosen ?? narrow.matches;
+  const holdTogether = (line, length) => {
+    const range = document.createRange();
+    const texts = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    let left = line.textContent.length - length;
+    while (texts.nextNode() && left >= texts.currentNode.length) left -= texts.currentNode.length;
+    range.setStart(texts.currentNode, left);
+    range.setEnd(line, line.childNodes.length);
+    const held = document.createElement('span');
+    held.className = 'held-code';
+    held.append(range.extractContents());
+    line.append(held);
+  };
   const listings = all('.code').map((box, i, every) => {
     // Several listings on a page are told apart by their names.
     const called = `${box.dataset.lang}${box.dataset.lang === 'Code' ? '' : ' code'}${every.length > 1 ? `, ${i + 1} of ${every.length}` : ''}`;
@@ -620,9 +685,13 @@
       copyTimer = setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
     });
     tools.append(wrap, copy);
-    box.append(tools);
-    // A wrapped line hangs from its own indent, so that it is not read as a new one.
+    box.prepend(tools);
+    // A wrapped line hangs from its own indent, further in than the code it opens,
+    // so that it is not read as a new one. The brace that ends it comes along with
+    // the word before.
     all('.line', code).forEach((line) => {
+      const brace = /\S( [{([]\n?)$/.exec(line.textContent);
+      if (brace) holdTogether(line, brace[1].length);
       const [, tabs, spaces] = /^(\t*)( *)/.exec(line.textContent);
       line.style.setProperty('--tabs', tabs.length);
       line.style.setProperty('--spaces', spaces.length);

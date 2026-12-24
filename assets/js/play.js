@@ -290,6 +290,14 @@
     // A press on the stop that has not yet turned into a drag.
     let pending = null;
 
+    // Near the monogram the full stop bobs; left alone, it settles from where it is.
+    const near = (on) => {
+      if (on === brand.classList.contains('is-near')) return;
+      const { translate } = getComputedStyle(stop);
+      brand.classList.toggle('is-near', on);
+      if (!on && translate !== 'none') stop.animate({ translate: [translate, '0 0'] }, { duration: 200, easing: 'ease-out' });
+    };
+
     if (fine) {
       addEventListener('pointermove', (e) => {
         const now = performance.now();
@@ -307,8 +315,9 @@
         mouse.out = false;
         if (ball || root.classList.contains('zen')) return;
         if (pending) {
-          // Only a drag picks the stop up; a plain click stays a click on the home link.
-          if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 4) {
+          // Only a drag picks the stop up. A click stays a click on the home link,
+          // also from a hand that does not keep still.
+          if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 12) {
             pending = null;
             swallow();
             pickUp();
@@ -317,7 +326,7 @@
         }
         // The invitation: near the monogram the full stop bobs a couple of times.
         const at = home();
-        brand.classList.toggle('is-near', reach(at.x, at.y, 56));
+        near(reach(at.x, at.y, 56));
         root.classList.toggle('can-grab', reach(at.x, at.y, at.r + 9));
       }, { passive: true });
 
@@ -348,7 +357,7 @@
       document.documentElement.addEventListener('pointerleave', () => {
         mouse.out = true;
         pending = null;
-        brand.classList.remove('is-near');
+        near(false);
         root.classList.remove('can-grab');
         letGo();
       });

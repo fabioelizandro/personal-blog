@@ -18,8 +18,8 @@
     const box = element.getBoundingClientRect();
     return box.bottom <= 0 || box.top >= innerHeight;
   };
-  const leaveBehind = () => {
-    left = [...document.querySelectorAll('[style*="view-transition-name"]')].filter(away);
+  const leaveBehind = (stays = () => false) => {
+    left = [...document.querySelectorAll('[style*="view-transition-name"]')].filter((element) => away(element) || stays(element));
     left.forEach((element) => { element.dataset.name = element.style.viewTransitionName; element.style.viewTransitionName = 'none'; });
     const header = document.querySelector('.site-header');
     root.classList.toggle('no-header', Boolean(header) && away(header));
@@ -38,9 +38,22 @@
     try { sessionStorage.setItem('fe-ground', JSON.stringify([parseFloat(getComputedStyle(end).getPropertyValue('--r')), top])); } catch { return; }
     end.classList.add('is-ground');
   };
-  const gather = () => {
-    let ground = null;
-    try { ground = JSON.parse(sessionStorage.getItem('fe-ground')); sessionStorage.removeItem('fe-ground'); } catch { /* storage is off */ }
+  // The title someone leaves by becomes the title of the next page, and the
+  // others stay here with the text.
+  const leave = (url) => {
+    const link = [...document.querySelectorAll('a')].find((a) => a.href === url && a.matches(':hover, :focus-visible') && a.querySelector('.stop'));
+    if (!link) { leaveBehind(); return; }
+    leaveBehind((element) => /^title/.test(element.style.viewTransitionName) && !element.contains(link) && !link.contains(element));
+    // The full stop that pointing at it called up goes along.
+    if (parseFloat(getComputedStyle(link.querySelector('.stop')).scale) > 0) try { sessionStorage.setItem('fe-closed', '1'); } catch { /* storage is off */ }
+    if (!link.closest('.index')) return;
+    link.style.height = `${link.offsetHeight}px`;
+    link.classList.add('is-leaving');
+  };
+  const take = (key) => {
+    try { const value = JSON.parse(sessionStorage.getItem(key)); sessionStorage.removeItem(key); return value; } catch { return null; }
+  };
+  const gather = (ground) => {
     if (!ground) return;
     const [wide, top] = ground;
     const stop = document.querySelector('h1 .stop');
@@ -78,11 +91,13 @@
     }).catch(() => {});
   };
 
-  addEventListener('pageswap', (e) => { if (e.viewTransition) { leaveBehind(); leaveGround(); } });
+  addEventListener('pageswap', (e) => { if (e.viewTransition) { leave(e.activation?.entry?.url); leaveGround(); } });
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     takeBack();
     document.querySelector('.is-ground')?.classList.remove('is-ground');
+    const link = document.querySelector('.is-leaving');
+    if (link) { link.classList.remove('is-leaving'); link.style.height = ''; }
   });
   addEventListener('pagereveal', (e) => {
     const change = e.viewTransition;
@@ -91,12 +106,17 @@
     root.classList.add('arrived');
     deep = /^#s([3-9]|\d\d+)$/.test(location.hash);
     takeBack();
-    leaveBehind();
+    const ground = take('fe-ground');
+    root.classList.toggle('closed', Boolean(take('fe-closed')));
+    // A title is dark on the page and light on the ground at its foot. It leaves
+    // that ground for the top of a page, but none goes the other way, and an
+    // index, reached from there, has too many of them.
+    leaveBehind((element) => element.closest(ground ? '.end, .index' : '.end'));
     moving(change);
     change.ready.then(() => {
       // The new text waits for a title or a score on its way to its place.
       root.classList.toggle('carries', document.getAnimations().some((a) => /^::view-transition-group\((title|row)/.test(a.effect.pseudoElement)));
-      gather();
+      gather(ground);
     }).catch(() => {});
     change.finished.finally(() => {
       deep = false;

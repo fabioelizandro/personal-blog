@@ -12,6 +12,7 @@
     <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}" aria-describedby="walk">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true "travels" $slug) }}
         <p class="hint"><span aria-hidden="true">Every dot is a sentence. The yellow one is you.</span> <span class="hint-keys" id="walk">Left and right arrows go through the sentences. Enter reads from there.</span></p>
+        {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     <button class="strip" type="button" popovertarget="contents">
         <span class="strip-name"><span class="strip-text">In this {{ cond $isPost "post" "page" }}</span></span>

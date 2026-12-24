@@ -1,9 +1,13 @@
 {{- /*
   The marks of one section, as elements. A row may break between them, but not
-  so that one is left alone: the first two stay together, and the last two.
-  In: a slice of marks.
+  so that one is left alone: the first two are held together, and the last two.
+  In: marks, and loose, true where the rows do not break.
 */ -}}
-{{- $last := sub (len .) 2 -}}
-{{- range $i, $_ := . -}}
-{{ if and (gt $i 1) (le $i $last) }}<wbr>{{ end }}<i{{ with strings.TrimSpace (printf "%s %s" .kind (cond .last "p" "")) }} class="{{ . }}"{{ end }} style="--d:{{ printf "%.2f" .size }}"></i>
+{{- $n := len .marks -}}
+{{- $from := cond (gt $n 3) (sub $n 2) 0 -}}
+{{- $held := not (or .loose (lt $n 2)) -}}
+{{- range $i, $_ := .marks -}}
+{{ if and $held (or (eq $i 0) (eq $i $from)) }}<span class="held">{{ end -}}
+<i{{ with strings.TrimSpace (printf "%s %s" .kind (cond .last "p" "")) }} class="{{ . }}"{{ end }} style="--d:{{ printf "%.2f" .size }}"></i>
+{{- if and $held (or (eq $i (sub $n 1)) (and $from (eq $i 1))) }}</span>{{ end -}}
 {{- end -}}

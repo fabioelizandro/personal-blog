@@ -13,11 +13,11 @@
   {{- $longest = math.Max $longest $row -}}
 {{- end -}}
 <ol class="score {{ .class }}" data-score="{{ .page.RelPermalink }}" style="--longest:{{ printf "%.1f" (add $longest 0.2) }}">
-  {{- $travels := .travels }}
+  {{- $travels := .travels }}{{ $loose := eq .class "is-poster" }}
   {{- range $i, $_ := $sections }}
   <li class="stave">
     <a class="stave-name" href="{{ $base }}#{{ .id | default "opening" }}">{{ .title | default "Opening" }}</a>
-    <span class="marks" aria-hidden="true"{{ with $travels }} style="view-transition-name:row-{{ . }}-{{ $i }}"{{ end }}>{{ partial "score/marks.html" .marks }}</span>
+    <span class="marks" aria-hidden="true"{{ with $travels }} style="view-transition-name:row-{{ . }}-{{ $i }}"{{ end }}>{{ partial "score/marks.html" (dict "marks" .marks "loose" $loose) }}</span>
   </li>
   {{- end }}
 </ol>

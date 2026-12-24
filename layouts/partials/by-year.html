@@ -4,7 +4,7 @@
     <h2>{{ .Key }}</h2>
     <ol class="index">
         {{ range .Pages }}
-        {{ partial "row.html" (dict "page" . "date" "2 January") }}
+        {{ partial "row.html" (dict "page" . "date" "2 January" "level" 3) }}
         {{ end }}
     </ol>
 </section>

@@ -7,7 +7,7 @@
 <ul class="index">
     {{ range . }}
     <li>
-        <a class="title-link" href="{{ .Page.RelPermalink }}">{{ partial "title.html" .Page }}</a>
+        <h2><a class="title-link" href="{{ .Page.RelPermalink }}">{{ partial "title.html" .Page }}</a></h2>
         <span class="meta"><span>{{ .Count }} {{ cond (eq .Count 1) "post" "posts" }}</span></span>
     </li>
     {{ end }}

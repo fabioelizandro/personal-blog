@@ -1,10 +1,10 @@
 {{- /*
   A post as one entry of an index. The whole entry is the link. In: page, and
-  date (how to write it).
+  date (how to write it), and level, that of the heading its title is.
 */ -}}
 {{- $p := .page -}}
 <li data-post="{{ $p.RelPermalink }}">
-    <a class="title-link" href="{{ $p.RelPermalink }}" style="view-transition-name:title-{{ $p.File.ContentBaseName }}">{{ partial "title.html" $p }}</a>
+    {{ printf "<h%d>" .level | safeHTML }}<a class="title-link" href="{{ $p.RelPermalink }}" style="view-transition-name:title-{{ $p.File.ContentBaseName }}">{{ partial "title.html" $p }}</a>{{ printf "</h%d>" .level | safeHTML }}
     <p class="meta"><time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format .date }}</time> <span>{{ $p.ReadingTime }} min read</span>{{ if $p.Draft }} <span class="tag">Draft</span>{{ end }} <span class="resume" hidden><a href="{{ $p.RelPermalink }}">Continue</a></span></p>
     {{ partial "score/line.html" (dict "page" $p "class" "is-thread") }}
 </li>
