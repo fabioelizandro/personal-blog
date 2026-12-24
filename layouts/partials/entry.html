@@ -11,7 +11,7 @@
     {{ with $p.Description }}<p class="entry-desc">{{ . | markdownify }}</p>{{ end }}
     <p class="resume" hidden><a href="{{ $p.RelPermalink }}">Continue from <span></span></a></p>
     {{ if .lead }}<p class="hint"><span>Every dot is a sentence. Pick one to read it.</span> <span class="hint-keys" id="walk">Use the left and right arrows to hear the sentences.</span></p>{{ end }}
-    <div class="entry-score"{{ if not .lead }} style="view-transition-name:score-{{ $slug }}"{{ end }}>
+    <div class="entry-score" style="view-transition-name:score-{{ $slug }}">
         {{ if .lead }}{{ partial "score/score.html" (dict "page" $p "class" "is-poster" "travels" $slug) }}
         {{ else }}{{ partial "score/line.html" (dict "page" $p "class" "is-passage") }}{{ end }}
     </div>

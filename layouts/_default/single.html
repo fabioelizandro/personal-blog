@@ -9,7 +9,7 @@
         <p class="meta"><a href="{{ "about/" | relURL }}" rel="author">{{ site.Title }}</a> <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span>{{ if .Draft }} <span class="tag">Draft</span>{{ end }}</p>
         {{ end }}
     </header>
-    <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}" style="view-transition-name:score-{{ $slug }}">
+    <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true "travels" $slug) }}
     </nav>
     <button class="strip" type="button" popovertarget="contents" style="view-transition-name:score-{{ $slug }}">

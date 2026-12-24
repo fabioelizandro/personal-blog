@@ -2,7 +2,7 @@
 <meta name="theme-color" content="#F4F1FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1A1230" media="(prefers-color-scheme: dark)">
 {{- /* The theme is settled before the first paint, so it never flashes. */}}
-<script>{{ (resources.Get "js/theme.js" | minify).Content | safeJS }}</script>
+<script>{{ (resources.Get "js/head.js" | minify).Content | safeJS }}</script>
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
 <link rel="preload" href="{{ "fonts/literata-display.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>

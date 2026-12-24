@@ -415,6 +415,7 @@ h1, h2, h3, p { margin: 0; }
 .back-to.is-shown { opacity: 1; translate: -50% 0; }
 /* On the page that is not there, the full stop has come loose and rolled off. */
 .page-lost .opener h1 { width: fit-content; }
+.page-lost main { overflow-x: clip; }
 .page-lost { --far: clamp(0.3em, 100vw - 2 * var(--gutter) - 8.7em, 1.6em); }
 .page-lost .opener .stop { display: inline-block; translate: var(--far) 0.3em; color: var(--reader); }
 .note { max-width: 32em; margin-left: var(--hang); color: var(--ink-2); }
@@ -424,6 +425,7 @@ h1, h2, h3, p { margin: 0; }
 .year h2 { color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); font-variant-numeric: tabular-nums; }
 /* A whole entry is the link. */
 .index li { position: relative; padding: 1.125rem 0; text-wrap: balance; }
+.index .title-link { view-transition-class: title; }
 .index .title-link::after { content: ""; position: absolute; inset: 0; }
 .index li + li { border-top: 1px solid var(--line); }
 .index a { font: 300 clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem)/1.2 var(--display); letter-spacing: -0.014em; }
@@ -663,7 +665,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 @keyframes bob { to { translate: 0 -5px; } }
 
 /* Type "zen". */
-.site-header, .rail, .strip, .end { transition: opacity 0.5s var(--settle); }
+.site-header, .rail, .strip, .end { transition: opacity 0.5s var(--settle), visibility 0.5s; }
 .zen :is(.site-header, .rail, .strip, .end, .back-to) { opacity: 0; pointer-events: none; visibility: hidden; }
 
 /* ---------- Motion ----------
@@ -679,12 +681,24 @@ html:has(.contents:popover-open) { overflow: hidden; }
   .site-header { view-transition-name: header; }
   .site-nav a.is-active span::after { view-transition-name: reader; }
   ::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--settle); }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.28s; }
+  /* The old text is gone before the new one comes, on one unbroken ground. */
+  ::view-transition { background: var(--ground); }
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+  ::view-transition-old(root) { animation-duration: 0.12s; }
+  ::view-transition-new(root) { animation-duration: 0.24s; animation-delay: 0.12s; animation-fill-mode: both; }
+  .no-header .site-header, .no-header .site-nav a.is-active span::after { view-transition-name: none; }
   ::view-transition-old(.title) { animation-duration: 0.12s; }
   ::view-transition-new(.title) { animation-duration: 0.12s; }
   ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.45s; }
-  /* Whatever has no place on the next page leaves at once. */
-  ::view-transition-old(*):only-child { animation-duration: 0.14s; }
+  /* On a phone the score gathers into the one line above the text. */
+  @media (max-width: 63.99rem) { .is-poster .marks { view-transition-name: none !important; } }
+  .entry-score, .strip { view-transition-class: score; }
+  ::view-transition-old(.score) { animation-duration: 0.12s; }
+  ::view-transition-new(.score) { animation-duration: 0.24s; animation-delay: 0.12s; animation-fill-mode: both; }
+  /* What has no place on the next page leaves with the old text, and what had
+     none on the last one comes with the new. */
+  ::view-transition-old(*):only-child { animation-duration: 0.12s; }
+  ::view-transition-new(*):only-child { animation-duration: 0.24s; animation-delay: 0.12s; animation-fill-mode: both; }
 
   /* The full stop closes the title. */
   .opener .stop { display: inline-block; animation: land 0.7s 0.2s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
@@ -710,14 +724,17 @@ html:has(.contents:popover-open) { overflow: hidden; }
   .contents { transition: clip-path 0.4s var(--settle), overlay 0.4s allow-discrete, display 0.4s allow-discrete; clip-path: inset(0 0 100%); }
   .contents:popover-open { clip-path: inset(0); }
   @starting-style { .contents:popover-open { clip-path: inset(0 0 100%); } }
+  .contents::backdrop { opacity: 0; transition: opacity 0.3s, overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+  .contents:popover-open::backdrop { opacity: 1; }
+  @starting-style { .contents:popover-open::backdrop { opacity: 0; } }
 }
 @keyframes land { from { translate: 0 -0.5em; opacity: 0; scale: 0.6; } 55% { translate: 0 0; opacity: 1; scale: 1.25 0.8; } 75% { scale: 0.94 1.06; } }
 @keyframes roll {
   from { translate: 0 0; color: var(--mark); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  22% { translate: 0.12em 0.3em; animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
-  34% { translate: 0.34em 0.14em; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  46% { translate: 0.58em 0.3em; color: var(--mark); animation-timing-function: cubic-bezier(0.1, 0.6, 0.3, 1); }
-  to { translate: 1.6em 0.3em; color: var(--reader); }
+  22% { translate: calc(var(--far) * 0.08) 0.3em; animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  34% { translate: calc(var(--far) * 0.21) 0.14em; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  46% { translate: calc(var(--far) * 0.36) 0.3em; color: var(--mark); animation-timing-function: cubic-bezier(0.1, 0.6, 0.3, 1); }
+  to { translate: var(--far) 0.3em; color: var(--reader); }
 }
 @keyframes played { from { clip-path: inset(-1em 100% -1em 0); } to { clip-path: inset(-1em -1em -1em -1em); } }
 @keyframes grow { from { --r: 1rem; } 25% { --r: 26vw; } 55% { --r: 120vw; } to { --r: 300vw; } }

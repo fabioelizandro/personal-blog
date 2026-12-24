@@ -37,6 +37,7 @@
     const ground = getComputedStyle(root).backgroundColor;
     all('meta[name="theme-color"]').forEach((meta) => { meta.content = ground; });
   };
+  let turning = null;
   const turnTheme = () => {
     const next = isDark() ? 'light' : 'dark';
     const system = night.matches ? 'dark' : 'light';
@@ -56,11 +57,13 @@
       const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       root.classList.add('is-turning');
       const turn = document.startViewTransition(turnTheme);
+      turning = turn;
+      document.dispatchEvent(new CustomEvent('fe:moving', { detail: turn }));
       turn.ready.then(() => root.animate(
         { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
         { duration: 720, easing: 'cubic-bezier(0.65, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
       )).catch(() => {});
-      turn.finished.finally(() => root.classList.remove('is-turning'));
+      turn.finished.finally(() => { if (turning === turn) root.classList.remove('is-turning'); });
     });
   }
 
@@ -343,6 +346,19 @@
     picked = null;
     say.classList.remove('is-shown', 'is-touch');
   };
+  const place = () => {
+    const { dot, reach } = picked;
+    const box = dot.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const width = say.offsetWidth;
+    const height = say.offsetHeight;
+    const left = Math.max(16, Math.min(innerWidth - width - 16, x - width / 2));
+    const above = y - reach - height > 8;
+    say.style.translate = `${left}px ${above ? y - reach - height : y + reach}px`;
+    say.style.setProperty('--ox', `${x - left}px`);
+    say.style.setProperty('--oy', above ? '100%' : '0%');
+  };
   const pick = (dot, by) => {
     const touch = by === 'touch';
     clearTimeout(leaving);
@@ -367,8 +383,9 @@
       }
     }
     dot.classList.add('is-picked');
-    const mine = { dot, moved, index, address: score.dataset.score };
+    const mine = { dot, moved, index, by, reach: mark.height * grow / 2 + 10, address: score.dataset.score };
     picked = mine;
+    if (by === 'keys') dot.scrollIntoView({ block: 'nearest' });
     sentencesOf(mine.address).then((marks) => {
       if (picked !== mine || !marks || marks.length !== dots.length) return;
       say.replaceChildren(marks[index].text);
@@ -380,15 +397,7 @@
         go.textContent = 'Read from here';
         say.append(go);
       }
-      const width = say.offsetWidth;
-      const height = say.offsetHeight;
-      const reach = mark.height * grow / 2 + 10;
-      const left = Math.max(16, Math.min(innerWidth - width - 16, mark.x - width / 2));
-      const above = mark.y - reach - height > 8;
-      const top = above ? mark.y - reach - height : mark.y + reach;
-      say.style.translate = `${left}px ${top}px`;
-      say.style.setProperty('--ox', `${mark.x - left}px`);
-      say.style.setProperty('--oy', above ? '100%' : '0%');
+      place();
       say.classList.add('is-shown');
       if (by === 'keys') aloud(marks[index].text);
     });
@@ -425,7 +434,7 @@
     return best;
   };
   document.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch' && !e.buttons) return;
+    if ((e.pointerType === 'touch' && !e.buttons) || root.classList.contains('playing')) return;
     const dot = nearest(e);
     if (dot) pick(dot, e.pointerType);
     else if (picked && e.pointerType !== 'touch') {
@@ -465,8 +474,10 @@
     const next = now < 0 ? walk.from : now + step;
     if (walk.dots[next]) pick(walk.dots[next], 'keys');
   });
-  document.addEventListener('focusout', drop);
-  addEventListener('scroll', drop, { passive: true });
+  // A pointer lets go of a dot when the page moves; whoever walks by keyboard
+  // lets go by leaving.
+  document.addEventListener('focusout', () => { if (picked?.by === 'keys') drop(); });
+  addEventListener('scroll', () => { if (picked?.by === 'keys') place(); else drop(); }, { passive: true });
   document.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') drop(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
 
