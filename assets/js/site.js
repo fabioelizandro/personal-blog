@@ -127,6 +127,8 @@
     return range;
   };
 
+  const resumeWords = (stopped) => (stopped.in ? `Continue from “${stopped.in}”` : 'Continue where you stopped');
+
   /* ---------- Reading ----------
      The score beside the text fills as the text goes by. */
   const piece = one('.piece');
@@ -148,6 +150,8 @@
     let section = -1;
     let queued = false;
     let held = null;
+    let wide = innerWidth;
+    let seat = 0;
 
     // The first mark of each section, taken from the score itself.
     let counted = 0;
@@ -157,10 +161,17 @@
       const boxes = marks.map((mark) => [...rangeOf(mark).getClientRects()]);
       begins = boxes.map((of) => (of.length ? of[0].top + scrollY : 0));
       ends = boxes.map((of) => (of.length ? of.at(-1).bottom + scrollY : 0));
+      // A phone turned on its side, or a window made narrower, keeps the
+      // sentence where it was.
+      if (innerWidth !== wide) {
+        wide = innerWidth;
+        if (at > 0 && at < marks.length) scrollTo({ top: begins[at] - seat * innerHeight, behavior: 'instant' });
+      }
       follow();
     };
     const follow = () => {
       queued = false;
+      if (innerWidth !== wide) { measure(); return; }
       const tall = innerHeight;
       const left = root.scrollHeight - tall - scrollY;
       // The eye is a third of the way down the window. It starts at the top,
@@ -179,6 +190,7 @@
         for (const dots of scores) dots[next].style.setProperty('--along', along.toFixed(3));
       }
       if (next !== at) show(next);
+      if (begins[next]) seat = (begins[next] - scrollY) / tall;
       const nowIn = Math.max(0, firsts.findLastIndex((first) => first <= next));
       if (nowIn !== section) name(nowIn);
     };
@@ -257,12 +269,16 @@
       return Boolean(asked);
     };
     addEventListener('hashchange', () => fromAddress(false));
-    const sent = fromAddress(true);
 
     // Where the reader stopped. A piece barely begun or nearly done is not
     // something to come back to.
-    const stops = memory.get('fe-stops') || {};
-    const stopped = stops[path];
+    const stopped = (memory.get('fe-stops') || {})[path];
+    // On a reload or on the way back the browser returns to where the reader
+    // was, which may be far from the place in the address.
+    const back = /^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type);
+    const sent = !back && fromAddress(true);
+    // The place someone stopped at is theirs, and not for the address they share.
+    if (sent && stopped && location.hash === `#s${stopped.at + 1}`) history.replaceState(history.state, '', path);
     const keep = () => {
       if (at < 0 || !scores.length) return;
       const kept = memory.get('fe-stops') || {};
@@ -276,24 +292,31 @@
     addEventListener('pagehide', keep);
     document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
     if (stopped && !sent && !location.hash && scrollY < 40 && stopped.at < marks.length) {
-      const back = document.createElement('button');
-      back.type = 'button';
-      back.className = 'back-to';
-      back.textContent = stopped.in ? `Continue from “${stopped.in}”` : 'Continue where you stopped';
-      back.addEventListener('click', () => { back.remove(); goTo(stopped.at); });
-      one('.opener', piece).append(back);
-      requestAnimationFrame(() => back.classList.add('is-shown'));
+      const resume = document.createElement('button');
+      resume.type = 'button';
+      resume.className = 'back-to';
+      resume.textContent = resumeWords(stopped);
+      resume.addEventListener('click', () => { resume.remove(); goTo(stopped.at); });
+      one('.opener', piece).append(resume);
+      requestAnimationFrame(() => resume.classList.add('is-shown'));
       addEventListener('scroll', function gone() {
         if (scrollY < innerHeight * 0.75) return;
-        back.remove();
+        resume.remove();
         removeEventListener('scroll', gone);
       }, { passive: true });
     }
 
     if (contents) {
-      // It opens from the strip, wherever the strip is.
+      // It opens from the strip, wherever the strip is. Where there is no room
+      // for it below, the strip goes to the top of the window first.
       contents.addEventListener('beforetoggle', (e) => {
-        if (e.newState === 'open') contents.style.setProperty('--from', `${Math.max(0, strip.getBoundingClientRect().bottom)}px`);
+        if (e.newState !== 'open') return;
+        contents.style.display = 'block';
+        const needs = contents.scrollHeight + 32;
+        contents.style.display = '';
+        const { top, bottom } = strip.getBoundingClientRect();
+        if (innerHeight - bottom < needs) scrollBy({ top, behavior: 'instant' });
+        contents.style.setProperty('--from', `${Math.max(0, strip.getBoundingClientRect().bottom)}px`);
       });
       contents.addEventListener('toggle', (e) => strip?.setAttribute('aria-expanded', String(e.newState === 'open')));
       contents.addEventListener('click', (e) => { if (e.target.closest('a')) contents.hidePopover?.(); });
@@ -455,7 +478,7 @@
   // With a keyboard, the arrows walk the sentences from a section's name or a
   // post's title, and Enter goes to the one being said.
   const walks = (link) => {
-    const score = link.closest(TALKS) || (link.closest('.entry-title') && one('.is-passage', link.closest('.entry')));
+    const score = link.closest(TALKS) || all(TALKS, link.closest('.entry')).find((of) => of.getClientRects().length);
     const dots = score && all('.marks i', score);
     return dots?.length ? { dots, from: dots.indexOf(one('.marks i', link.closest('.stave') || score)) } : null;
   };
@@ -484,14 +507,14 @@
     all('[data-post]').forEach((entry) => {
       const stopped = stops[entry.dataset.post];
       all('.is-here', entry).forEach((dot) => dot.classList.remove('is-here'));
-      if (stopped) all('.marks i', entry)[stopped.at]?.classList.add('is-here');
+      if (stopped) all('[data-score]', entry).forEach((score) => all('.marks i', score)[stopped.at]?.classList.add('is-here'));
       const resume = one('.resume', entry);
       if (!resume) return;
       resume.hidden = !stopped;
       if (!stopped) return;
       const link = one('a', resume);
       link.href = `${entry.dataset.post}#s${stopped.at + 1}`;
-      link.textContent = stopped.in ? `Continue from “${stopped.in}”` : 'Continue where you stopped';
+      link.textContent = resumeWords(stopped);
     });
   };
   if (!piece) { showStops(); addEventListener('pageshow', (e) => { if (e.persisted) showStops(); }); }
@@ -518,6 +541,7 @@
       } catch {
         getSelection().selectAllChildren(code);
         copy.textContent = 'Selected';
+        whisper('Selected. Press Ctrl or Cmd and C to copy.');
       }
       clearTimeout(copyTimer);
       copyTimer = setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
@@ -551,26 +575,38 @@
   }
 
   /* ---------- Links to a section ----------
-     A heading is a link to itself. With a mouse, pressing it copies the address. */
+     A heading is a link to itself. With a mouse, pressing it copies the address;
+     a finger may have come down on it by chance, so nothing is copied then. */
   document.addEventListener('click', async (e) => {
     const anchor = e.target instanceof Element && e.target.closest('.anchor');
-    if (!anchor || hand === 'touch' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!anchor || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (hand === 'touch') { whisper('The address now leads to this section'); return; }
     try { await navigator.clipboard.writeText(anchor.href); whisper('Link to this section copied'); } catch { /* the address bar has it */ }
   });
 
   /* ---------- Things to find ---------- */
 
-  // Type "zen": everything but the writing steps back. Esc brings it back.
+  // Type "zen", by itself: everything but the writing steps back. Esc brings it
+  // back, and so does the one full stop left in the corner.
+  const wayOut = document.createElement('button');
+  wayOut.type = 'button';
+  wayOut.className = 'way-out';
+  wayOut.title = 'Bring everything back (Esc)';
+  wayOut.setAttribute('aria-label', 'Bring everything back');
   const zen = (on) => {
     root.classList.toggle('zen', on);
+    on ? document.body.append(wayOut) : wayOut.remove();
     whisper(on ? 'Zen. Press Esc to come back.' : 'Welcome back.');
   };
+  wayOut.addEventListener('click', () => zen(false));
   let typed = '';
+  let typing;
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && root.classList.contains('zen')) { zen(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-    typed = (typed + e.key.toLowerCase()).slice(-3);
-    if (typed === 'zen') { typed = ''; zen(!root.classList.contains('zen')); }
+    typed += e.key.toLowerCase();
+    clearTimeout(typing);
+    typing = setTimeout(() => { if (typed === 'zen') zen(!root.classList.contains('zen')); typed = ''; }, 450);
   });
 
   // The monogram's full stop can be picked up and thrown. The game is fetched

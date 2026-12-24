@@ -6,11 +6,7 @@
 <p class="note">The link may be old, or the post may have moved. Everything written so far is below, or <a href="{{ "/" | relURL }}">start from the home page</a>.</p>
 <ol class="index">
     {{ range (where site.RegularPages "Type" "posts").ByDate.Reverse }}
-    <li data-post="{{ .RelPermalink }}">
-        <a class="title-link" href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a>
-        <span class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span></span>
-        {{ partial "score/line.html" (dict "page" . "class" "is-thread") }}
-    </li>
+    {{ partial "row.html" (dict "page" . "date" "2 January 2006") }}
     {{ end }}
 </ol>
 {{ end }}

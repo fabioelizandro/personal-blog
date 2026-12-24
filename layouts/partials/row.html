@@ -1,0 +1,11 @@
+{{- /*
+  A post as one entry of an index. The whole entry is the link. In: page, and
+  date (how to write it).
+*/ -}}
+{{- $p := .page -}}
+<li data-post="{{ $p.RelPermalink }}">
+    {{- /* A title that needs a second line takes it after its colon. */}}
+    <a class="title-link" href="{{ $p.RelPermalink }}" style="view-transition-name:title-{{ $p.File.ContentBaseName }}">{{ $p.Title | markdownify | replaceRE `^([^:<]+: )([^<]+)$` `$1<span class="after">$2</span>` | safeHTML }}</a>
+    <p class="meta"><time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format .date }}</time> <span>{{ $p.ReadingTime }} min read</span>{{ if $p.Draft }} <span class="tag">Draft</span>{{ end }} <span class="resume" hidden><a href="{{ $p.RelPermalink }}">Continue</a></span></p>
+    {{ partial "score/line.html" (dict "page" $p "class" "is-thread") }}
+</li>
