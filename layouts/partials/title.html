@@ -1,10 +1,10 @@
 {{- /*
   The title of a page, ending in its full stop unless it ends in a mark of its
-  own. What comes after a colon keeps together, so a title that needs more than
-  one line breaks there first. A capital with a straight stem is set back by the
+  own. What stands before a colon keeps together, and so does what comes after
+  it, so a title that needs more than one line breaks there first. A capital with a straight stem is set back by the
   room the typeface leaves beside it, so that every title starts on the line.
   In: a page.
 */ -}}
 {{ $stop := "" }}{{ if not (findRE `[.?!…]$` .Title) }}{{ $stop = `<span class="stop" aria-hidden="true">.</span>` }}{{ end -}}
 {{ if findRE `^[BDEFHIKLMNPRU]` .Title }}<span class="stem"></span>{{ end -}}
-{{ print (.Title | markdownify) $stop | replaceRE `^([^:<]+: )([^<]+)(<span class="stop".*)?$` `$1<span class="after">$2$3</span>` | safeHTML -}}
+{{ print (.Title | markdownify) $stop | replaceRE `^([^:<]+:) ([^<]+)(<span class="stop".*)?$` `<span class="part">$1</span> <span class="part">$2$3</span>` | safeHTML -}}

@@ -38,7 +38,12 @@
   const switches = all('.theme');
   const isDark = () => (root.dataset.theme || (night.matches ? 'dark' : 'light')) === 'dark';
   const showTheme = () => {
-    switches.forEach((button) => button.setAttribute('aria-pressed', String(isDark())));
+    const dark = isDark();
+    switches.forEach((button) => {
+      const words = one('span', button);
+      button.classList.toggle('is-dark', dark);
+      words ? words.textContent = dark ? 'Light theme' : 'Dark theme' : button.setAttribute('aria-pressed', String(dark));
+    });
     const ground = getComputedStyle(root).backgroundColor;
     all('meta[name="theme-color"]').forEach((meta) => { meta.content = ground; });
   };
@@ -101,6 +106,27 @@
       turn.finished.finally(() => { if (latest !== turn) return; turning = null; root.classList.remove('is-turning'); });
     }));
   }
+
+  // The reader's dot, put on a sentence or taken off it. The dots beside it make
+  // room, unless it stands on a listing, which has room enough. Near the start of
+  // a row they all move to the right, for the row begins on a line.
+  const stand = (dots, at, on) => {
+    const here = dots[at];
+    if (!here) return;
+    here.classList.toggle('is-here', on);
+    if (/\b[cg]\b/.test(here.className)) return;
+    const row = all('i', here.closest('.marks'));
+    const place = row.indexOf(here);
+    const shares = place && place < 4 ? [1, 2, 1.6, 1.2, 0.8, 0.4] : [-0.25, -0.55, -1, 0, 1, 0.55, 0.25];
+    const first = shares[0] < 0 ? place - 3 : place;
+    shares.forEach((share, i) => {
+      const dot = row[first + i];
+      if (!dot || !share) return;
+      dot.classList.toggle('is-aside', on);
+      dot.style.setProperty('--away', share);
+      dot.style.setProperty('--from', here.style.getPropertyValue('--d'));
+    });
+  };
 
   /* ---------- Sentences ----------
      Cuts a piece of writing into the marks of its score, by the same rule as
@@ -188,6 +214,7 @@
     let held = null;
     let wide = innerWidth;
     let seat = 0;
+    let sentence = -1;
 
     // The first mark of each section, taken from the score itself.
     let counted = 0;
@@ -230,6 +257,12 @@
         for (const dots of scores) dots[next].style.setProperty('--along', along.toFixed(3));
       }
       if (next !== at) show(next);
+      // Whoever has read on has left the sentence in the address, and what they
+      // share from here is the post.
+      if (sentence >= 0 && !held && Math.abs(line - begins[sentence]) > tall) {
+        sentence = -1;
+        history.replaceState(history.state, '', path);
+      }
       if (begins[next]) seat = (begins[next] - scrollY) / tall;
       const nowIn = Math.max(0, firsts.findLastIndex((first) => first <= next));
       // Before a named first section begins to be read, the line says what it is.
@@ -248,10 +281,9 @@
       const low = Math.min(at < 0 ? 0 : at, next);
       const high = Math.min(marks.length - 1, Math.max(at, next));
       for (const dots of scores) {
-        for (let i = low; i <= high; i++) {
-          dots[i].classList.toggle('is-read', i < next);
-          dots[i].classList.toggle('is-here', i === next);
-        }
+        for (let i = low; i <= high; i++) dots[i].classList.toggle('is-read', i < next);
+        stand(dots, at, false);
+        stand(dots, next, true);
       }
       at = next;
     };
@@ -299,6 +331,7 @@
       if (!mark) return;
       const range = rangeOf(mark);
       bring(index, quick);
+      if (/^#s\d+$/.test(location.hash)) sentence = index;
       const block = mark.element || mark.nodes[0].parentElement.closest('p, li, blockquote, td, th, div');
       if (!block.hasAttribute('tabindex')) block.tabIndex = -1;
       block.focus({ preventScroll: true });
@@ -391,7 +424,7 @@
         strip?.setAttribute('aria-expanded', String(e.newState === 'open'));
         // A list longer than the window opens at the section being read.
         const now = one('.is-current', contents);
-        if (e.newState === 'open' && now) contents.scrollTop = now.offsetTop - (contents.clientHeight - now.offsetHeight) / 2;
+        if (e.newState === 'open' && now?.offsetTop + now?.offsetHeight > contents.clientHeight) contents.scrollTop = now.offsetTop - (contents.clientHeight - now.offsetHeight) / 2;
       });
       contents.addEventListener('click', (e) => { if (e.target.closest('a')) contents.hidePopover?.(); });
       contents.addEventListener('focusout', (e) => { if (e.relatedTarget && !contents.contains(e.relatedTarget) && e.relatedTarget !== strip) contents.hidePopover?.(); });
@@ -596,7 +629,8 @@
   // With a keyboard, the arrows walk the sentences from a section's name or a
   // post's title, and Enter goes to the one being said.
   const walks = (link) => {
-    const score = link.closest(TALKS) || all(TALKS, link.closest('.entry')).find((of) => of.getClientRects().length);
+    const entry = link.closest('.entry');
+    const score = link.closest(TALKS) || (entry && all(TALKS, entry).find((of) => of.getClientRects().length));
     const dots = score && all('.marks i', score);
     return dots?.length ? { dots, from: dots.indexOf(one('.marks i', link.closest('.stave') || score)) } : null;
   };
@@ -624,8 +658,8 @@
     const stops = memory.get('fe-stops') || {};
     all('[data-post]').forEach((entry) => {
       const stopped = stops[entry.dataset.post];
-      all('.is-here', entry).forEach((dot) => dot.classList.remove('is-here'));
-      if (stopped) all('[data-score]', entry).forEach((score) => all('.marks i', score)[stopped.at]?.classList.add('is-here'));
+      all('.is-here, .is-aside', entry).forEach((dot) => dot.classList.remove('is-here', 'is-aside'));
+      if (stopped) all('[data-score]', entry).forEach((score) => stand(all('.marks i', score), stopped.at, true));
       const resume = one('.resume', entry);
       if (!resume) return;
       resume.hidden = !stopped;
@@ -702,6 +736,7 @@
     // Offered only where a line runs out of the window, and remembered.
     const fit = () => listings.forEach(({ box, pre, wrap, called }) => {
       box.classList.remove('is-wrapped');
+      box.classList.add('is-set');
       const over = pre.scrollWidth > pre.clientWidth + 1;
       wrap.hidden = !over;
       wrap.setAttribute('aria-pressed', String(over && wrapping()));
@@ -719,13 +754,21 @@
 
   /* ---------- Links to a section ----------
      A heading is a link to itself, and pressing it copies the address. A finger
-     comes down on one by chance, on its way to scroll, so there it does nothing:
-     holding it still offers the link, and the contents lead to every section. */
+     may come down on one by chance, so the first touch only says what the second
+     will do. */
+  let touched = null;
   document.addEventListener('click', async (e) => {
     const anchor = e.target instanceof Element && e.target.closest('.anchor');
     if (!anchor || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    if (hand === 'touch' && e.detail) { e.preventDefault(); return; }
-    try { await navigator.clipboard.writeText(anchor.href); whisper('Link to this section copied'); } catch { /* the address bar has it */ }
+    if (hand === 'touch' && e.detail && touched !== anchor) {
+      e.preventDefault();
+      touched = anchor;
+      setTimeout(() => { touched = null; }, 3200);
+      whisper('Tap again to copy a link to this section');
+      return;
+    }
+    touched = null;
+    try { await navigator.clipboard.writeText(anchor.href); whisper('Link to this section copied'); } catch { whisper('The link to this section is in the address bar'); }
   });
 
   /* ---------- Things to find ---------- */
