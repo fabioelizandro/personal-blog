@@ -12,7 +12,7 @@
     <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true "travels" $slug) }}
     </nav>
-    <button class="strip" type="button" popovertarget="contents" style="view-transition-name:score-{{ $slug }}">
+    <button class="strip" type="button" popovertarget="contents">
         <span class="strip-name"><span class="strip-text">In this {{ cond $isPost "post" "page" }}</span></span>
         {{ partial "score/line.html" (dict "page" . "class" "is-strip" "fit" true) }}
     </button>

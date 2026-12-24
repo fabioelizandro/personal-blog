@@ -38,6 +38,7 @@
     all('meta[name="theme-color"]').forEach((meta) => { meta.content = ground; });
   };
   let turning = null;
+  let latest = null;
   const turnTheme = () => {
     const next = isDark() ? 'light' : 'dark';
     const system = night.matches ? 'dark' : 'light';
@@ -51,19 +52,30 @@
     night.addEventListener('change', showTheme);
     themeButton.addEventListener('click', () => {
       if (!document.startViewTransition || still.matches) { turnTheme(); return; }
+      if (turning) { turning.back(); return; }
       const box = themeButton.getBoundingClientRect();
       const x = box.left + box.width / 2;
       const y = box.top + box.height / 2;
       const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       root.classList.add('is-turning');
       const turn = document.startViewTransition(turnTheme);
-      turning = turn;
+      latest = turn;
+      let circle = null;
+      let backwards = false;
+      // Pressed again on its way, the circle turns round where it is.
+      const back = () => { backwards = !backwards; circle?.reverse(); };
+      turn.again = ({ clientX, clientY }) => { const on = clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom; if (on) back(); return on; };
+      turning = { back };
       document.dispatchEvent(new CustomEvent('fe:moving', { detail: turn }));
-      turn.ready.then(() => root.animate(
-        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
-        { duration: 720, easing: 'cubic-bezier(0.65, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
-      )).catch(() => {});
-      turn.finished.finally(() => { if (turning === turn) root.classList.remove('is-turning'); });
+      turn.ready.then(() => {
+        if (backwards) { turnTheme(); turn.skipTransition(); return; }
+        circle = root.animate(
+          { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+          { duration: 680, easing: 'cubic-bezier(0.4, 0, 0.1, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
+        );
+        circle.onfinish = () => { if (backwards) turnTheme(); turning = null; turn.again = null; };
+      }).catch(() => {});
+      turn.finished.finally(() => { if (latest !== turn) return; turning = null; root.classList.remove('is-turning'); });
     });
   }
 
@@ -180,7 +192,7 @@
       if (left < tall * 0.4) eye += (1 - eye) * (1 - Math.max(0, left) / (tall * 0.4));
       const line = scrollY + tall * eye;
       let next = ends.findIndex((end) => end > line);
-      if (next < 0) next = marks.length;
+      if (next < 0) next = marks.length - 1;
       // Whoever has just asked for a place is there, until they move on.
       if (held && held.y !== null && Math.abs(scrollY - held.y) > 4) held = null;
       if (held) next = held.mark;
@@ -258,8 +270,13 @@
       block.focus({ preventScroll: true });
       if (!mark.element && CSS.highlights) {
         clearTimeout(litTimer);
+        all('.is-lit', prose).forEach((other) => other.classList.remove('is-lit', 'is-fading'));
         CSS.highlights.set('sentence', new Highlight(range));
-        litTimer = setTimeout(() => CSS.highlights.delete('sentence'), 4500);
+        block.classList.add('is-lit');
+        litTimer = setTimeout(() => {
+          block.classList.add('is-fading');
+          litTimer = setTimeout(() => { CSS.highlights.delete('sentence'); block.classList.remove('is-lit', 'is-fading'); }, 900);
+        }, 4000);
       }
     };
     const fromAddress = (quick) => {
@@ -383,7 +400,6 @@
     const touch = by === 'touch';
     clearTimeout(leaving);
     if (picked?.dot === dot) return;
-    drop();
     const score = dot.closest('[data-score]');
     const dots = all('.marks i', score);
     const index = dots.indexOf(dot);
@@ -393,15 +409,11 @@
     const room = mark.width * (grow - 1) / 2 + 2;
     const row = all('i', dot.parentElement);
     const here = row.indexOf(dot);
-    const moved = [dot];
-    dot.style.scale = still.matches ? '' : grow;
-    if (!still.matches) {
-      for (let i = Math.max(0, here - 7); i <= Math.min(row.length - 1, here + 7); i++) {
-        if (i === here || Math.abs(shape(row[i]).y - mark.y) > 4) continue;
-        row[i].style.translate = `${Math.sign(i - here) * room * Math.exp(-(Math.abs(i - here) - 1) / 2.6)}px 0`;
-        moved.push(row[i]);
-      }
-    }
+    const beside = still.matches ? [] : row.map((other, i) => [other, i - here]).filter(([other, off]) => off && Math.abs(off) <= 7 && Math.abs(shape(other).y - mark.y) <= 4);
+    drop();
+    const moved = [dot, ...beside.map(([other]) => other)];
+    if (!still.matches) dot.style.scale = grow;
+    for (const [other, off] of beside) other.style.translate = `${Math.sign(off) * room * Math.exp(-(Math.abs(off) - 1) / 2.6)}px 0`;
     dot.classList.add('is-picked');
     const mine = { dot, moved, index, by, reach: mark.height * grow / 2 + 10, address: score.dataset.score };
     picked = mine;

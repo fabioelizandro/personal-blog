@@ -30,6 +30,7 @@
   --reader: #F0AC00;
   --select: #D5C9F5;
   --loose: #8B74DC;
+  --foot: #2B1B66;
 
   --code-key: #4A2CA3;
   --code-string: #155236;
@@ -77,6 +78,7 @@
     --unread: light-dark(#9280D0, #6B5AA5);
     --reader: light-dark(#F0AC00, #F7C548);
     --select: light-dark(#D5C9F5, #4B3C82);
+    --foot: light-dark(#2B1B66, #36246F);
 
     --code-key: light-dark(#4A2CA3, #C6B6FA);
     --code-string: light-dark(#155236, #9BD6B4);
@@ -98,6 +100,7 @@ html {
   color: var(--ink);
   accent-color: var(--accent);
   scrollbar-color: var(--mark-soft) var(--ground);
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 14%, transparent);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -207,6 +210,7 @@ h1, h2, h3, p { margin: 0; }
   transition: color 0.2s;
 }
 .theme[hidden] { display: grid; visibility: hidden; }
+@supports (color: light-dark(#fff, #000)) { .js .theme[hidden] { visibility: visible; } }
 .theme:hover { color: var(--ink); }
 .theme svg { width: 1.375rem; height: 1.375rem; transition: rotate 0.6s var(--settle); }
 .theme[aria-pressed="true"] svg { rotate: 180deg; }
@@ -303,7 +307,7 @@ h1, h2, h3, p { margin: 0; }
 .is-strip { display: block; font-size: min(0.625rem, calc((100vw - 2 * var(--gutter)) / var(--units))); line-height: 1; white-space: nowrap; }
 .is-strip .marks { margin-right: 1.2em; }
 .is-strip .marks:last-child { margin-right: 0; }
-.is-strip .marks i { --s: calc(0.5 + var(--d) * 0.5); margin-right: calc(0.18em - 1px); }
+.is-strip .marks i { --s: calc(0.5 + var(--d) * 0.5); --dot: calc(var(--s) * 0.5em); margin-right: calc(0.18em - 1px); }
 .is-strip .marks :is(.c, .g) { height: 0.8em; margin-right: 0.18em; }
 
 /* As contents: section by section beside the text, filling as it is read. */
@@ -348,8 +352,12 @@ h1, h2, h3, p { margin: 0; }
 .say.is-thing { font: 500 0.9375rem/1.4 var(--sans); }
 .say-go { display: block; margin-top: 0.5rem; padding-top: 0.5625rem; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); font: 600 0.9375rem/1.4 var(--sans); }
 .marks .is-picked { position: relative; z-index: 1; }
-:is(.is-poster, .is-passage, .is-contents) .marks { touch-action: pan-y; }
-::highlight(sentence) { background-color: var(--select); }
+:is(.is-poster, .is-passage, .is-contents) .marks { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+/* The sentence someone asked for is lit, and goes out slowly. */
+@property --lit { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.is-lit { --lit: var(--select); }
+.is-lit.is-fading { --lit: transparent; transition: --lit 0.8s; }
+::highlight(sentence) { background-color: var(--lit); }
 
 /* ---------- Home ---------- */
 
@@ -573,7 +581,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .code.is-wrapped pre code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .code.is-wrapped .line { --hang: calc((var(--tabs, 0) * var(--tab) + var(--spaces, 0) + var(--tab)) * 1ch); display: block; padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
 .code-tools { position: absolute; top: 0; right: calc(var(--gutter) - 0.75rem); display: flex; }
-.code-tools button { height: 2.75rem; padding: 0 0.75rem; border: 0; background: none; color: var(--accent); font: 500 0.8125rem/1 var(--sans); cursor: pointer; }
+.code-tools button { min-width: 4.25rem; height: 2.75rem; padding: 0 0.75rem; text-align: right; border: 0; background: none; color: var(--accent); font: 500 0.8125rem/1 var(--sans); cursor: pointer; }
 .code-tools button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: currentColor; }
 @media (hover: hover) { .code-tools button:not([aria-pressed="true"]):hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: var(--mark-soft); } }
 @media (min-width: 46rem) {
@@ -600,7 +608,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 
 .end {
   --r: 150vw;
-  --ground: #2B1B66;
+  --ground: var(--foot);
   --ink: #F1EDFC;
   --ink-2: #C3B8EA;
   --accent: #E3DAFF;
@@ -612,7 +620,6 @@ html:has(.contents:popover-open) { overflow: hidden; }
 }
 @supports (color: light-dark(#fff, #000)) {
   .end {
-    --ground: light-dark(#2B1B66, #36246F);
     --ink-2: light-dark(#C3B8EA, #CBC1EE);
     --mark-soft: light-dark(#6A55B8, #7A66C6);
   }
@@ -707,42 +714,51 @@ html:has(.contents:popover-open) { overflow: hidden; }
   @view-transition { navigation: auto; }
   .site-header { view-transition-name: header; }
   .site-nav a.is-active span::after { view-transition-name: reader; }
-  ::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--settle); }
-  /* The old text is gone before the new one comes, on one unbroken ground. */
+  ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: var(--settle); }
+  /* The old text is gone before the new one comes, on one unbroken ground, and
+     the new one waits for what travels to its place. */
   ::view-transition { background: var(--ground); }
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
-  ::view-transition-old(root) { animation-duration: 0.12s; }
-  ::view-transition-new(root) { animation-duration: 0.24s; animation-delay: 0.12s; animation-fill-mode: both; }
+  ::view-transition-old(root), ::view-transition-old(*):only-child { animation-duration: 0.12s; }
+  ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: 0.06s; animation-fill-mode: both; }
+  .carries::view-transition-new(root), .carries::view-transition-new(*):only-child { animation-delay: 0.18s; }
   .no-header .site-header, .no-header .site-nav a.is-active span::after { view-transition-name: none; }
-  ::view-transition-old(.title) { animation-duration: 0.12s; }
-  ::view-transition-new(.title) { animation-duration: 0.12s; }
-  ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.45s; }
-  /* On a phone the score gathers into the one line above the text. */
+  ::view-transition-old(.title), ::view-transition-new(.title) { animation-duration: 0.12s; }
+  ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.4s; }
+  /* Rows travel only where both pages have them. */
   @media (max-width: 63.99rem) { .is-poster .marks { view-transition-name: none !important; } }
-  .entry-score, .strip { view-transition-class: score; }
-  ::view-transition-old(.score) { animation-duration: 0.12s; }
-  ::view-transition-new(.score) { animation-duration: 0.24s; animation-delay: 0.12s; animation-fill-mode: both; }
-  /* What has no place on the next page leaves with the old text, and what had
-     none on the last one comes with the new. */
-  ::view-transition-old(*):only-child { animation-duration: 0.12s; }
-  ::view-transition-new(*):only-child { animation-duration: 0.24s; animation-delay: 0.12s; animation-fill-mode: both; }
+
+  /* The ground someone leaves from goes to the next title as its full stop. The
+     title is light until it has left it. */
+  .end.is-ground { view-transition-name: ground; animation: none; clip-path: none; }
+  ::view-transition-group(ground) { background: var(--foot); animation: none; }
+  ::view-transition-old(ground) { opacity: 0; animation: none; }
+  .gathering::view-transition-old(.title), .gathering::view-transition-new(.title) { animation-duration: 0.06s; animation-delay: 0.06s; animation-fill-mode: both; }
+  .gathering h1 .stop { opacity: 0; }
 
   /* The full stop closes the title. */
   .opener .stop { display: inline-block; animation: land 0.7s 0.2s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
 
+  /* One that has just gathered lands where it is. */
+  :is(.gathering, .gathered) .opener .stop { animation: none; }
+  .gathered h1 .stop { display: inline-block; animation: press 0.32s var(--settle); transform-origin: 50% 90%; }
+
   .page-lost .opener .stop { animation: roll 1.9s 0.5s both; }
 
-  /* On the home page the score is played once, line by line, left to right. */
-  .is-poster .marks { animation: played 1s var(--settle) backwards; }
-  .is-poster .stave:nth-child(2) .marks { animation-delay: 0.05s; }
-  .is-poster .stave:nth-child(3) .marks { animation-delay: 0.1s; }
-  .is-poster .stave:nth-child(4) .marks { animation-delay: 0.15s; }
-  .is-poster .stave:nth-child(5) .marks { animation-delay: 0.2s; }
-  .is-poster .stave:nth-child(6) .marks { animation-delay: 0.25s; }
-  .is-poster .stave:nth-child(n + 7) .marks { animation-delay: 0.3s; }
-  /* As a passage it is one block, and played as one. */
-  .is-lead .is-passage { animation: played 1.2s var(--settle) backwards; }
-  .arrived .is-poster .marks, .arrived .is-lead .is-passage { animation: none; }
+  /* On the home page the score is played once, line by line, left to right:
+     dot by dot, or where a browser cannot count them, line by line. */
+  .is-poster .marks { animation: played 1s var(--after, 0s) var(--settle) backwards; }
+  .is-lead :is(.stave, .is-passage > .marks):nth-child(2) { --after: 0.06s; }
+  .is-lead :is(.stave, .is-passage > .marks):nth-child(3) { --after: 0.12s; }
+  .is-lead :is(.stave, .is-passage > .marks):nth-child(4) { --after: 0.18s; }
+  .is-lead :is(.stave, .is-passage > .marks):nth-child(5) { --after: 0.24s; }
+  .is-lead :is(.stave, .is-passage > .marks):nth-child(6) { --after: 0.3s; }
+  .is-lead :is(.stave, .is-passage > .marks):nth-child(n + 7) { --after: 0.36s; }
+  @supports (animation-delay: calc(sibling-index() * 1ms)) {
+    .is-poster .marks { animation: none; }
+    .is-lead .marks i { animation: written 0.32s calc(var(--after, 0s) + sibling-index() * 16ms) var(--settle) backwards; }
+  }
+  .arrived .is-lead :is(.marks, .marks i) { animation: none; }
 
   /* The last full stop rises and grows into the ground of what comes next. */
   @supports (animation-timeline: view()) {
@@ -757,6 +773,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
   .contents:popover-open::backdrop { opacity: 1; }
   @starting-style { .contents:popover-open::backdrop { opacity: 0; } }
 }
+@keyframes press { from { scale: 1.3 0.7; } 45% { scale: 0.92 1.1; } }
 @keyframes land { from { translate: 0 -0.5em; opacity: 0; scale: 0.6; } 55% { translate: 0 0; opacity: 1; scale: 1.25 0.8; } 75% { scale: 0.94 1.06; } }
 @keyframes roll {
   from { translate: 0 0; color: var(--mark); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
@@ -765,12 +782,14 @@ html:has(.contents:popover-open) { overflow: hidden; }
   46% { translate: calc(var(--far) * 0.36) 0.3em; color: var(--mark); animation-timing-function: cubic-bezier(0.1, 0.6, 0.3, 1); }
   to { translate: var(--far) 0.3em; color: var(--reader); }
 }
+@keyframes written { from { scale: 0; } }
 @keyframes played { from { clip-path: inset(-1em 100% -1em 0); } to { clip-path: inset(-1em -1em -1em -1em); } }
 @keyframes grow { from { --r: 1rem; } 25% { --r: 26vw; } 55% { --r: 120vw; } to { --r: 300vw; } }
 @keyframes surface { from { opacity: 0; translate: 0 3rem; } }
 
 /* Turning the theme moves the whole page as one picture. */
 .is-turning * { view-transition-name: none !important; }
+.is-turning :is(a, i, button, .title-link) { transition: none; }
 .is-turning .site-nav a.is-active span::after { view-transition-name: none; }
 .is-turning::view-transition-old(root), .is-turning::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
