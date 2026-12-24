@@ -262,9 +262,9 @@ One mark for each sentence, in reading order, sized by its number of words, in r
 - **Contents**: beside a post, section by section, at up to 0.5625rem. The longest row sets the size, and may run out into the gap.
 - **Strip**: on one line across a phone. A short piece stops short; its dots are never larger than 0.625rem.
 
-At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read.
+At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read, and a listing fills along its length. The reader's dot is larger than some of those around it, so they move aside and it never cuts into one; near the start of a row they all move to the right, for the row begins on a line.
 
-A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line. It is never smaller than 3px across, except in the strip. Where a row wraps, the first two marks of a section are held together and so are the last two: no dot is left alone, in any browser.
+A dot is a circle of its exact size cut out of a larger box, so it is round at any size, in any browser and on any screen, and its row keeps one centre line. It is never smaller than 3px across, except in the strip. Where a row wraps, the first two marks of a section are held together and so are the last two: no dot is left alone, in any browser.
 
 Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words open on the side the pointer came from, so they are never in its way, and beside a post they keep to the margin. They stay for a hand that comes to rest on them and give way to one that goes on across them. A finger that comes down beside them puts them away, and does nothing else. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line under the score says what the dots are, and turns into the keys to use when a keyboard gets there. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
 
@@ -278,11 +278,11 @@ Section names, each a link, with its row of the score. In the margin they stay i
 
 **The One Line Rule.** The reader is where their eye is: a third of the way down the window. That one line decides the dot, the section named and the place remembered, so they never disagree. Between two sections the reader is still in the first.
 
-A heading in the text is a link to itself. Reached for, it says "Copy link", and pressing it does. A finger that lands on one is on its way to scroll, so there it does nothing.
+A heading in the text is a link to itself. Reached for, it says "Copy link", and pressing it does. A finger may land on one by chance, so the first tap only says that a second will copy the link.
 
 ### Code
 
-On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". A phone wraps to begin with. The choice is remembered. A wrapped line goes on further in than the code it opens, and keeps its closing brace with the word before, so that it is not read as a new line. Beside the margin the line with the buttons stays in sight for as long as the listing does. On a phone a listing runs from edge to edge.
+On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". A phone wraps to begin with. The code, not its box, stands on the line the text hangs from. Code within a sentence stays in one piece where there is room for it. The choice is remembered. A wrapped line goes on further in than the code it opens, and keeps its closing brace with the word before, so that it is not read as a new line. Beside the margin the line with the buttons stays in sight for as long as the listing does. On a phone a listing runs from edge to edge.
 
 ### Quotation
 
