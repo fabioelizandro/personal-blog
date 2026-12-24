@@ -1,0 +1,6 @@
+{{- /*
+  The title of a page, ending in its full stop unless it ends in a mark of its
+  own. A capital with a straight stem is set back by the room the typeface
+  leaves beside it, so that every title starts on the line. In: a page.
+*/ -}}
+{{ if findRE `^[BDEFHIKLMNPRU]` .Title }}<span class="stem"></span>{{ end }}{{ .Title | markdownify }}{{ if not (findRE `[.?!…]$` .Title) }}<span class="stop" aria-hidden="true">.</span>{{ end -}}

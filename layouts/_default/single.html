@@ -4,7 +4,7 @@
 {{ $slug := .File.ContentBaseName }}
 <article class="piece" data-piece="{{ .RelPermalink }}">
     <header class="opener">
-        <h1 style="view-transition-name:title-{{ $slug }}">{{ .Title | markdownify }}{{ if not (findRE `[.?!…]$` .Title) }}<span class="stop" aria-hidden="true">.</span>{{ end }}</h1>
+        <h1 style="view-transition-name:title-{{ $slug }}">{{ partial "title.html" . }}</h1>
         {{ if $isPost }}
         <p class="meta"><a href="{{ "about/" | relURL }}" rel="author">{{ site.Title }}</a> <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span>{{ if .Draft }} <span class="tag">Draft</span>{{ end }}</p>
         {{ end }}

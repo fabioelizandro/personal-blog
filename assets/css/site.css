@@ -123,8 +123,11 @@ main:focus { outline: none; }
 a { color: var(--accent); text-decoration-line: underline; text-decoration-color: var(--mark-soft); text-decoration-thickness: 2px; text-underline-offset: 0.22em; transition: text-decoration-color 0.2s, color 0.2s; }
 a:hover { text-decoration-color: currentColor; }
 /* A title is a link too: its line is drawn under it when it is reached for. */
-.title-link { color: var(--ink); text-decoration: none; background: linear-gradient(var(--mark-soft), var(--mark-soft)) 0 96% / 0 2px no-repeat; transition: background-size 0.5s var(--settle), color 0.2s; }
-.title-link:hover, a:hover > .title-link { color: var(--accent); background-size: 100% 2px; }
+/* A title that can be pressed ends in nothing, until someone points at it. */
+.title-link { color: var(--ink); text-decoration: none; transition: color 0.2s; }
+.title-link .stop { display: inline-block; width: 0; scale: 0; transform-origin: 0.12em 78%; transition: scale 0.4s var(--settle); }
+.title-link:hover, a:hover .title-link { color: var(--accent); }
+:is(a:hover, a:focus-visible) .stop { scale: 1; }
 ol, ul { margin: 0; padding: 0; list-style: none; }
 h1, h2, h3, p { margin: 0; }
 
@@ -144,6 +147,7 @@ h1, h2, h3, p { margin: 0; }
 .skip:focus { top: 0.75rem; }
 
 .stop { color: var(--mark); }
+.stem { margin-left: -0.055em; }
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -294,6 +298,9 @@ h1, h2, h3, p { margin: 0; }
 /* As a passage: any other post on the home page, wrapped like a paragraph. */
 .is-passage { display: block; font-size: clamp(0.875rem, 0.5rem + 0.9vw, 1.375rem); line-height: 1.6; text-wrap: balance; cursor: pointer; }
 .is-passage .marks { margin-right: 0.9em; }
+/* Where a row may break is said mark by mark. */
+.marks { white-space: nowrap; }
+.marks wbr { white-space: normal; }
 .is-lead .is-passage { font-size: min(4.4vw, 1.5rem); }
 @media (min-width: 46rem) { .is-lead .is-passage { display: none; } }
 @media (max-width: 45.99rem) { .is-poster { display: none; } }
@@ -339,6 +346,8 @@ h1, h2, h3, p { margin: 0; }
   padding: 0.75rem 1rem 0.8125rem;
   border-radius: 0.875rem;
   background: var(--accent);
+  /* An edge of the ground, or it runs into the dots around it. */
+  box-shadow: 0 0 0 4px var(--ground);
   color: var(--ground);
   font: 400 1rem/1.45 var(--serif);
   cursor: pointer;
@@ -349,6 +358,8 @@ h1, h2, h3, p { margin: 0; }
   visibility: hidden;
 }
 .say.is-shown { opacity: 1; scale: 1; visibility: visible; transition-delay: 0s; }
+/* Beside a post it keeps to its column, clear of the text being read. */
+.say.is-beside { max-width: min(calc(var(--rail) + var(--gap) - 1.75rem), 24rem); }
 .say.is-thing { font: 500 0.9375rem/1.4 var(--sans); }
 .say-go { display: block; margin-top: 0.5rem; padding-top: 0.5625rem; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); font: 600 0.9375rem/1.4 var(--sans); }
 .marks .is-picked { position: relative; z-index: 1; }
@@ -445,7 +456,7 @@ h1, h2, h3, p { margin: 0; }
 .year { display: grid; gap: 0.5rem var(--gap); padding: 1.125rem 0 3rem; border-top: 1px solid var(--line); }
 .year h2 { color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); font-variant-numeric: tabular-nums; }
 /* A whole entry is the link. */
-.index li { position: relative; padding: 1.125rem 0; text-wrap: balance; }
+.index li { position: relative; padding: 1.125rem 0 1.625rem; text-wrap: balance; }
 .index .title-link { view-transition-class: title; }
 .index .marks { pointer-events: none; }
 .index .resume { margin: 0; }
@@ -505,7 +516,8 @@ h1, h2, h3, p { margin: 0; }
   color: var(--ink);
 }
 html:has(.contents:popover-open) { overflow: hidden; }
-.contents::backdrop { background: rgb(18 10 40 / 0.45); }
+/* The line that opened it stays bright, and closes it. */
+.contents::backdrop { top: var(--from, 0px); background: rgb(18 10 40 / 0.45); }
 /* A whole row is the link, name and dots together. */
 .contents .stave { position: relative; }
 .contents .marks { pointer-events: none; }
@@ -540,7 +552,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .prose a:hover { text-decoration-color: currentColor; }
 .prose h2, .prose h3 { text-wrap: balance; }
 .prose h2 { margin: 2.4em 0 0.6em; font: 300 clamp(1.75rem, 1.55rem + 0.85vw, 2.25rem)/1.15 var(--display); letter-spacing: -0.018em; }
-.prose h3 { margin: 2.2em 0 0.5em; font: 600 1.1875rem/1.35 var(--serif); }
+.prose h3 { margin: 2em 0 0.45em; font: 300 clamp(1.375rem, 1.3rem + 0.35vw, 1.5625rem)/1.25 var(--display); letter-spacing: -0.012em; }
 .prose h2 + h3 { margin-top: 1.2em; }
 .prose .anchor { color: inherit; text-decoration-color: transparent; text-underline-offset: 0.14em; }
 .prose .anchor:hover { text-decoration-color: var(--mark-soft); }
@@ -598,8 +610,12 @@ html:has(.contents:popover-open) { overflow: hidden; }
   .code pre { padding: 0 1.5rem 1.375rem; font-size: 0.875rem; }
   .code-tools { right: 0.75rem; }
 }
-/* A listing hangs its code, not its box, from the edge of the text. */
-@media (min-width: 64rem) { .code { width: min(52rem, calc(min(100vw, 88rem) - 2 * var(--gutter) - var(--hang) + 1.5rem)); margin-left: -1.5rem; } }
+/* A listing hangs its code, not its box, from the edge of the text, and goes on
+   to the edge of the page: long lines are why it is wider than the text. */
+@media (min-width: 64rem) {
+  .code { width: calc(min(100vw, 88rem) - 2 * var(--gutter) - var(--hang) + 1.5rem); margin-left: -1.5rem; }
+  .code pre { font-size: clamp(0.875rem, 0.495rem + 0.595vw, 1rem); line-height: 1.65; }
+}
 
 .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) { color: var(--code-comment); font-style: italic; }
 .chroma :is(.k, .kd, .kn, .kp, .kr, .nt) { color: var(--code-key); font-weight: 600; }
@@ -636,7 +652,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .onward { display: grid; gap: 3rem; margin: 0 0 clamp(4rem, 9vw, 7rem) var(--hang); }
 .onward a { display: block; color: var(--ink); text-decoration: none; }
 .onward small { display: flex; gap: 1.25rem; margin-bottom: 0.5rem; color: var(--ink-2); font: 500 0.9375rem/1.4 var(--sans); }
-.onward-title { display: block; width: var(--title); view-transition-class: title; font: 300 clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem)/1.1 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+.onward-title { display: block; width: var(--title); view-transition-class: title; font: 300 clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem)/1.14 var(--display); letter-spacing: -0.018em; text-wrap: balance; }
 .onward .is-thread { margin-top: 1.125rem; font-size: 0.5rem; }
 @media (min-width: 64rem) {
   .onward { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
@@ -827,7 +843,6 @@ html:has(.contents:popover-open) { overflow: hidden; }
   .hello, .opener { padding-bottom: 1.5rem; }
   .entry { padding: 1.5rem 0; }
   .entry-score, .score-line, .hint, .resume { display: none !important; }
-  .title-link { background: none; }
   .prose a { color: inherit; }
   .prose :is(h2, h3) { break-after: avoid; }
   .prose :is(img, blockquote) { break-inside: avoid; }

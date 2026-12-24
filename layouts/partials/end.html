@@ -16,7 +16,7 @@
             {{ with .page }}
             <a href="{{ .RelPermalink }}" data-post="{{ .RelPermalink }}">
                 <small>{{ $label }} <span>{{ .ReadingTime }} min read</span></small>
-                <span class="onward-title" style="view-transition-name:title-{{ .File.ContentBaseName }}"><span class="title-link">{{ .Title | markdownify }}</span></span>
+                <span class="onward-title" style="view-transition-name:title-{{ .File.ContentBaseName }}"><span class="title-link">{{ partial "title.html" . }}</span></span>
                 {{ partial "score/line.html" (dict "page" . "class" "is-thread") }}
             </a>
             {{ end }}

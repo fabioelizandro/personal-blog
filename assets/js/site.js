@@ -429,6 +429,7 @@
       say.replaceChildren(marks[index].text);
       say.classList.toggle('is-thing', Boolean(marks[index].thing));
       say.classList.toggle('is-touch', touch);
+      say.classList.toggle('is-beside', Boolean(dot.closest('.rail')));
       if (touch) {
         const go = document.createElement('span');
         go.className = 'say-go';
@@ -464,7 +465,7 @@
     if (!holder) return null;
     let best = null;
     let least = 26;
-    for (const dot of holder.children) {
+    for (const dot of all('i', holder)) {
       const { x, y, width, height } = shape(dot);
       const away = Math.hypot(Math.max(0, Math.abs(e.clientX - x) - (width - height) / 2), e.clientY - y) - height / 2;
       if (away < least) { least = away; best = dot; }

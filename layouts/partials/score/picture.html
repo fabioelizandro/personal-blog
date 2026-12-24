@@ -44,7 +44,7 @@
 {{- $several := gt (len .rows) 1 -}}
 {{- $height := sub $foot (add 206 (mul (len $lines) $body 1.05)) -}}
 {{- $units := 0.0 }}{{ range (index .rows 0).marks }}{{ $units = add $units .size 0.2 }}{{ end -}}
-{{- $em := cond $several (math.Min 34 (div $height (mul 1.7 (len .rows)))) (math.Min 60 (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
+{{- $em := cond $several (math.Min 34 (div $height (mul 1.7 (len .rows)))) (math.Min 46 (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
 {{- $step := mul $em 1.7 -}}
 {{- $foot = sub $foot (div $em 2) -}}
 {{- $placed := slice }}{{ $row := -1 -}}

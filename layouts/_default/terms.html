@@ -1,13 +1,13 @@
 {{- /* /tags/ and /categories/: every name in use, or, while none is, the posts themselves. */ -}}
 {{ define "main" }}
 <header class="opener">
-    <h1>{{ .Title }}<span class="stop" aria-hidden="true">.</span></h1>
+    <h1>{{ partial "title.html" . }}</h1>
 </header>
 {{ with .Data.Terms.Alphabetical }}
 <ul class="index">
     {{ range . }}
     <li>
-        <a class="title-link" href="{{ .Page.RelPermalink }}">{{ .Page.Title }}</a>
+        <a class="title-link" href="{{ .Page.RelPermalink }}">{{ partial "title.html" .Page }}</a>
         <span class="meta"><span>{{ .Count }} {{ cond (eq .Count 1) "post" "posts" }}</span></span>
     </li>
     {{ end }}
