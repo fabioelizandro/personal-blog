@@ -19,9 +19,9 @@
     <nav class="contents" id="contents" popover aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true) }}
     </nav>
-    {{- /* Headings get their link here and not in a Markdown hook, so that feeds and summaries stay plain. */}}
+    {{- /* A heading becomes a link to itself, unless it already holds one. It is done here and not in a Markdown hook, so that feeds and summaries stay plain. */}}
     <div class="prose" id="opening">
-        {{ .Content | replaceRE `(<h[23] id="([^"]+)">.*?)(</h[23]>)` `$1 <a class="anchor" href="#$2" aria-label="Link to this section"></a>$3` | safeHTML }}
+        {{ .Content | replaceRE `(<h[23] id="([^"]+)">)((?:[^<]|</?(?:em|strong|code|del|sub|sup)\b[^>]*>)+)(</h[23]>)` `$1<a class="anchor" href="#$2">$3</a>$4` | safeHTML }}
     </div>
 </article>
 {{ end }}

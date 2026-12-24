@@ -26,6 +26,7 @@
   --accent: #4A2CA3;
   --mark: #4A2CA3;
   --mark-soft: #C6B9EC;
+  --unread: #9280D0;
   --reader: #F0AC00;
   --select: #D5C9F5;
   --loose: #8B74DC;
@@ -73,6 +74,7 @@
     --accent: light-dark(#4A2CA3, #C6B6FA);
     --mark: light-dark(#4A2CA3, #B29DF2);
     --mark-soft: light-dark(#C6B9EC, #4B3D7B);
+    --unread: light-dark(#9280D0, #6B5AA5);
     --reader: light-dark(#F0AC00, #F7C548);
     --select: light-dark(#D5C9F5, #4B3C82);
 
@@ -91,6 +93,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
+  scroll-padding-top: 4rem;
   background: var(--ground);
   color: var(--ink);
   accent-color: var(--accent);
@@ -172,23 +175,24 @@ h1, h2, h3, p { margin: 0; }
 .site-nav { display: flex; align-items: center; gap: 0.25rem; font: 500 0.9375rem/1 var(--sans); }
 .site-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; color: var(--ink-2); text-decoration: none; transition: color 0.2s; }
 .site-nav a:hover, .site-nav a.is-active { color: var(--ink); }
-/* The warm dot is the reader: here it says which part of the site they are in. */
+/* The warm dot is the reader, always with a ring around it so that it is not
+   told by its colour alone: here it says which part of the site they are in. */
 .site-nav a span { position: relative; }
 .site-nav a span::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 1.375em;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin-left: -0.21875rem;
+  top: 1.4375em;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-left: -0.1875rem;
   border-radius: 50%;
   background: var(--mark-soft);
   scale: 0;
   transition: scale 0.35s var(--settle);
 }
 .site-nav a:hover span::after { scale: 0.6; }
-.site-nav a.is-active span::after { background: var(--reader); scale: 1; }
+.site-nav a.is-active span::after { background: var(--reader); box-shadow: 0 0 0 1.5px var(--ground), 0 0 0 3px var(--accent); scale: 1; }
 .theme {
   display: grid;
   place-items: center;
@@ -216,7 +220,7 @@ h1, h2, h3, p { margin: 0; }
    larger, and all the boxes of a row are the same height, so that their centres
    fall on one line. */
 
-.marks { --deep: var(--mark); --thin: var(--mark-soft); }
+.marks { --deep: var(--mark); --thin: var(--unread); }
 .marks i {
   --s: var(--d);
   --dot: calc(var(--s) * 0.5em);
@@ -280,6 +284,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .hint { display: none; color: var(--ink-2); font: 400 0.9375rem/1.5 var(--sans); }
 .js .hint { display: block; }
+.hint-keys, .entry:has(.stave-name:focus-visible) .hint > :first-child { display: none; }
+.entry:has(.stave-name:focus-visible) .hint-keys { display: inline; }
 
 /* As a passage: any other post on the home page, wrapped like a paragraph. */
 .is-passage { display: block; font-size: clamp(0.875rem, 0.5rem + 0.9vw, 1.375rem); line-height: 1.6; text-wrap: balance; cursor: pointer; }
@@ -305,7 +311,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* Beside or above its own text, a score starts pale and fills. Without a
    script there is nothing to fill it, and it stays whole. */
-.js :is(.is-contents, .is-strip) .marks { --deep: var(--mark-soft); }
+.js :is(.is-contents, .is-strip) .marks { --deep: var(--unread); }
 .js :is(.is-contents, .is-strip) .marks .is-read { color: var(--mark); }
 .marks i { transition: color 0.3s, scale 0.35s var(--settle), translate 0.35s var(--settle); }
 
@@ -322,7 +328,7 @@ h1, h2, h3, p { margin: 0; }
   background: var(--accent);
   color: var(--ground);
   font: 400 1rem/1.45 var(--serif);
-  pointer-events: none;
+  cursor: pointer;
   opacity: 0;
   scale: 0.9;
   transform-origin: var(--ox, 50%) var(--oy, 100%);
@@ -331,7 +337,6 @@ h1, h2, h3, p { margin: 0; }
 }
 .say.is-shown { opacity: 1; scale: 1; visibility: visible; transition-delay: 0s; }
 .say.is-thing { font: 500 0.9375rem/1.4 var(--sans); }
-.say.is-touch { pointer-events: auto; cursor: pointer; }
 .say-go { display: block; margin-top: 0.5rem; padding-top: 0.5625rem; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); font: 600 0.9375rem/1.4 var(--sans); }
 .marks .is-picked { position: relative; z-index: 1; }
 :is(.is-poster, .is-passage, .is-contents) .marks { touch-action: pan-y; }
@@ -502,14 +507,14 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .prose { overflow-wrap: break-word; }
 .prose > :first-child { margin-top: 0; }
 .prose p { margin: 0 0 1.25em; text-wrap: pretty; hanging-punctuation: first; }
-.prose h2, .prose h3 { position: relative; scroll-margin-top: 4rem; text-wrap: balance; }
+.prose h2, .prose h3 { text-wrap: balance; }
 .prose h2 { margin: 2.4em 0 0.6em; font: 300 clamp(1.75rem, 1.55rem + 0.85vw, 2.25rem)/1.15 var(--display); letter-spacing: -0.018em; }
 .prose h3 { margin: 2.2em 0 0.5em; font: 600 1.1875rem/1.35 var(--serif); }
 .prose h2 + h3 { margin-top: 1.2em; }
-.anchor { position: relative; padding: 0.25em; text-decoration: none; }
-.anchor::before { content: ""; display: inline-block; width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--mark-soft); vertical-align: 0.05em; opacity: 0; transition: opacity 0.2s, background-color 0.2s; }
-:is(h2, h3):hover .anchor::before, .anchor:focus-visible::before { opacity: 1; }
-.anchor:hover::before { background: var(--accent); }
+.prose .anchor { color: inherit; text-decoration-color: transparent; text-underline-offset: 0.14em; }
+.prose .anchor:hover { text-decoration-color: var(--mark-soft); }
+/* Where the keyboard has been put by going to a sentence; the sentence itself is lit. */
+.prose [tabindex="-1"]:focus { outline: none; }
 .prose strong { font-weight: 600; }
 .prose :is(ul, ol) { margin: 0 0 1.25em; padding-left: 1.5em; }
 .prose ol { list-style: decimal; }
@@ -542,7 +547,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .code.is-wrapped .line { --hang: calc((var(--tabs, 0) * var(--tab) + var(--spaces, 0) + var(--tab)) * 1ch); display: block; padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
 .code-tools { position: absolute; top: 0; right: calc(var(--gutter) - 0.75rem); display: flex; }
 .code-tools button { height: 2.75rem; padding: 0 0.75rem; border: 0; background: none; color: var(--accent); font: 500 0.8125rem/1 var(--sans); cursor: pointer; }
-.code-tools button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: var(--reader); }
+.code-tools button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: currentColor; }
 .code-tools button:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: var(--mark-soft); }
 @media (min-width: 46rem) {
   .code { --tab: 4; margin-inline: 0; border-radius: 0.5rem; }
@@ -597,7 +602,9 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .end-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; color: var(--ink-2); font: 400 0.9375rem/1.4 var(--sans); }
 .end-row nav { display: flex; gap: 1.5rem; margin-left: auto; }
 @media (min-width: 64rem) { .end-row { display: grid; grid-template-columns: var(--rail) auto 1fr; column-gap: var(--gap); } }
-.end-mark { flex: none; }
+.end-row .end-mark { position: relative; flex: none; text-decoration: none; }
+/* Room for a finger to take hold of the full stop. */
+.grip { position: absolute; left: 0.77rem; top: 0.69rem; width: 2.5rem; height: 2.5rem; touch-action: none; }
 .end-mark .mark { width: 2.75rem; height: 2.75rem; margin-left: -0.27rem; }
 .end-row a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-underline-offset: 0.3em; }
 .end :focus-visible { outline-color: var(--accent); }
@@ -725,11 +732,27 @@ html:has(.contents:popover-open) { overflow: hidden; }
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
 }
 
+/* With the system's own few colours the dots keep their shape, and what is
+   current is told by it as well. */
+@media (forced-colors: active) {
+  .marks, .site-nav a span::after { forced-color-adjust: none; }
+  .marks { --deep: CanvasText; --ground: Canvas; --reader: Highlight; --accent: CanvasText; }
+  .marks.marks i { color: CanvasText; }
+  .js :is(.is-contents, .is-strip) .marks i:not(.is-read) { color: GrayText; }
+  .site-nav a.is-active span::after { background: Highlight; box-shadow: 0 0 0 1.5px Canvas, 0 0 0 3px CanvasText; }
+  .is-current .stave-name { text-decoration: underline; }
+  .strip, .code { border-block: 1px solid; }
+}
+
 @media print {
   :root, :root[data-theme] { color-scheme: light; }
-  .site-header, .rail, .strip, .contents, .end, .code-tools, .anchor, .whisper, .say, .back-to, .skip { display: none !important; }
-  main, .piece { display: block; max-width: none; padding: 0; }
-  .prose a:not(.anchor) { color: inherit; }
+  .site-header, .rail, .strip, .contents, .end, .code-tools, .whisper, .say, .back-to, .skip { display: none !important; }
+  main, .piece, .entry, .opener { display: block; max-width: none; padding: 0; }
+  .hello, .opener { padding-bottom: 1.5rem; }
+  .entry { padding: 1.5rem 0; }
+  .entry-score, .score-line, .hint, .resume { display: none !important; }
+  .title-link { background: none; }
+  .prose a { color: inherit; }
   .prose :is(h2, h3) { break-after: avoid; }
   .prose :is(img, blockquote) { break-inside: avoid; }
   .code { width: auto; margin: 1.5rem 0; border: 1px solid var(--line); }

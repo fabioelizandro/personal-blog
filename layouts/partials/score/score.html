@@ -16,7 +16,7 @@
   {{- $travels := .travels }}
   {{- range $i, $_ := $sections }}
   <li class="stave">
-    <a class="stave-name" href="{{ $base }}#{{ .id | default "opening" }}">{{ .title | default "Opening" }}</a>
+    <a class="stave-name" href="{{ $base }}#{{ .id | default "opening" }}"{{ if and (not $.here) (eq $i 0) }} aria-describedby="walk"{{ end }}>{{ .title | default "Opening" }}</a>
     <span class="marks" aria-hidden="true"{{ with $travels }} style="view-transition-name:row-{{ . }}-{{ $i }}"{{ end }}>{{ partial "score/marks.html" .marks }}</span>
   </li>
   {{- end }}

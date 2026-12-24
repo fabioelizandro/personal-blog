@@ -13,8 +13,9 @@
   // Escape or scrolling ends it too.
   //
   // With a mouse or trackpad the loose stop is the monogram's in the header. On
-  // a touch screen it is the monogram's at the foot of the page, so the home
-  // link stays a link: tap it to send it up, and tap it again to keep it there.
+  // a touch screen it is the monogram's at the foot of the page, within reach
+  // of a thumb: flick it to send it up, and tap it to keep it there. In both
+  // the monogram stays a link home, for only a drag picks the stop up.
   const fine = matchMedia('(pointer: fine)').matches;
   const stop = document.querySelector(fine ? '.brand .mark-dot' : '.end .mark-dot');
   if (stop) {
@@ -352,24 +353,25 @@
         letGo();
       });
     } else {
-      // Touch. The stop is launched by a tap, not by a touch that turns into a
-      // scroll; once it is up, each touch on it keeps it there.
-      addEventListener('click', (e) => {
-        if (ball || root.classList.contains('zen')) return;
-        const now = performance.now();
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.at = now;
-        const at = home();
-        if (!reach(at.x, at.y, 28)) return;
-        e.preventDefault();
+      // Touch. A flick on the stop sends it up, towards wherever the finger
+      // was going; once it is up, each touch on it keeps it there.
+      const grip = brand.querySelector('.grip');
+      grip?.addEventListener('pointerdown', (e) => {
+        if (!ball && !root.classList.contains('zen')) pending = { x: e.clientX, y: e.clientY };
+      });
+      grip?.addEventListener('pointermove', (e) => {
+        if (!pending || Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 12) return;
+        const aside = e.clientX - pending.x;
+        pending = null;
+        swallow();
         pickUp();
         ball.held = false;
-        ball.freeAt = now;
-        ball.vx = e.clientX < at.x ? 140 : -140;
-        ball.vy = -760;
+        ball.freeAt = performance.now();
+        ball.vx = clamp(aside * 14, -260, 260);
+        ball.vy = -780;
         root.classList.remove('grabbing');
       });
+      brand.addEventListener('dragstart', (e) => e.preventDefault());
       addEventListener('pointerdown', (e) => {
         if (!ball || root.classList.contains('zen')) return;
         const now = performance.now();

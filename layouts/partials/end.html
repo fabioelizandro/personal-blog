@@ -25,9 +25,10 @@
         {{ end }}
         {{ end }}
         <div class="end-row">
-            <div class="end-mark">{{ partial "mark.html" (dict) }}</div>
+            <a class="end-mark" href="{{ "/" | relURL }}">{{ partial "mark.html" (dict) }}<span class="grip"></span><span class="visually-hidden">{{ site.Title }}, home</span></a>
             <p>© {{ now.Year }} {{ site.Title }}</p>
-            <nav aria-label="Elsewhere">
+            <nav aria-label="More">
+                <a href="{{ "posts/" | relURL }}">All writing</a>
                 {{ with site.Params.github }}<a href="{{ . }}" rel="me noopener">GitHub</a>{{ end }}
                 {{ with site.Params.linkedin }}<a href="{{ . }}" rel="me noopener">LinkedIn</a>{{ end }}
                 {{ with site.Home.OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}">RSS</a>{{ end }}

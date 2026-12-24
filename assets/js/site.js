@@ -23,6 +23,10 @@
   };
   addEventListener('fe:whisper', (e) => whisper(e.detail));
 
+  // The same for someone who listens: what has just changed, said once.
+  const aloudEl = one('.aloud');
+  const aloud = (text) => { aloudEl.textContent = text; };
+
   /* ---------- Theme ----------
      The switch is a full stop that grows until it is the page. A choice that
      matches the system is not a choice, and is forgotten. */
@@ -140,6 +144,7 @@
     let at = -1;
     let section = -1;
     let queued = false;
+    let held = null;
 
     // The first mark of each section, taken from the score itself.
     let counted = 0;
@@ -165,6 +170,9 @@
       const line = lineAt(0.45);
       let next = ends.findIndex((end) => end > line);
       if (next < 0) next = marks.length;
+      // Whoever has just asked for a place is there, until they move on.
+      if (held && held.y !== null && Math.abs(scrollY - held.y) > 4) held = null;
+      if (held) next = held.mark;
       // On a listing or a picture the reader's dot goes along as they do.
       if (marks[next]?.element) {
         const along = Math.max(0, Math.min(1, (line - begins[next]) / (ends[next] - begins[next])));
@@ -175,7 +183,16 @@
       const top = lineAt(0.28);
       let nowIn = 0;
       firsts.forEach((first, i) => { if (begins[first] <= top) nowIn = i; });
+      if (held) nowIn = firsts.findLastIndex((first) => first <= held.mark);
       if (nowIn !== section) name(nowIn);
+    };
+    const hold = (mark) => {
+      const mine = { mark, y: null };
+      const arrive = () => { mine.y = scrollY; };
+      held = mine;
+      addEventListener('scrollend', arrive, { once: true });
+      setTimeout(arrive, 1200);
+      follow();
     };
     const show = (next) => {
       const low = Math.min(at < 0 ? 0 : at, next);
@@ -196,7 +213,11 @@
           i === section ? one('a', stave).setAttribute('aria-current', 'location') : one('a', stave).removeAttribute('aria-current');
         });
       }
-      if (stripName) stripName.textContent = section > 0 ? one('.stave-name', staves[0][section]).textContent : stripWord;
+      if (stripName) {
+        const title = one('.stave-name', staves[0][section]).textContent;
+        stripName.textContent = section > 0 ? title : stripWord;
+        section > 0 ? strip.setAttribute('aria-label', `${stripWord}: ${title}`) : strip.removeAttribute('aria-label');
+      }
       // A contents longer than the window keeps the current section in sight.
       const stave = staves[0]?.[section];
       if (rail && stave && rail.scrollHeight > rail.clientHeight) rail.scrollTo({ top: stave.offsetTop - rail.clientHeight / 3, behavior: still.matches ? 'auto' : 'smooth' });
@@ -207,7 +228,15 @@
       document.fonts?.ready.then(measure);
     }
 
-    // Going to a sentence: it is brought to the eye and lit for a moment.
+    // Going to a section, from the contents or by its address.
+    const toSection = (id) => {
+      const i = (staves[0] || []).findIndex((stave) => decodeURIComponent(one('a', stave).hash) === `#${id}`);
+      if (i >= 0) hold(firsts[i]);
+    };
+    all('.stave-name', piece).forEach((link) => link.addEventListener('click', () => toSection(decodeURIComponent(link.hash.slice(1)))));
+
+    // Going to a sentence: it is brought to the eye and lit for a moment, and
+    // the keyboard goes on from there.
     let litTimer;
     goTo = (index, quick) => {
       const mark = marks[index];
@@ -215,6 +244,10 @@
       const range = rangeOf(mark);
       const top = range.getBoundingClientRect().top + scrollY - innerHeight * 0.32;
       scrollTo({ top, behavior: quick || still.matches ? 'instant' : 'smooth' });
+      hold(index);
+      const block = mark.element || mark.nodes[0].parentElement.closest('p, li, blockquote, td, th, div');
+      if (!block.hasAttribute('tabindex')) block.tabIndex = -1;
+      block.focus({ preventScroll: true });
       if (!mark.element && CSS.highlights) {
         clearTimeout(litTimer);
         CSS.highlights.set('sentence', new Highlight(range));
@@ -224,6 +257,7 @@
     const fromAddress = (quick) => {
       const asked = /^#s(\d+)$/.exec(location.hash);
       if (asked) goTo(Number(asked[1]) - 1, quick);
+      else if (location.hash) toSection(decodeURIComponent(location.hash.slice(1)));
       return Boolean(asked);
     };
     addEventListener('hashchange', () => fromAddress(false));
@@ -267,6 +301,7 @@
       });
       contents.addEventListener('toggle', (e) => strip?.setAttribute('aria-expanded', String(e.newState === 'open')));
       contents.addEventListener('click', (e) => { if (e.target.closest('a')) contents.hidePopover?.(); });
+      contents.addEventListener('focusout', (e) => { if (e.relatedTarget && !contents.contains(e.relatedTarget) && e.relatedTarget !== strip) contents.hidePopover?.(); });
     }
   }
 
@@ -299,14 +334,18 @@
     const width = round ? box.width - 2 : box.width;
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, width, height: round ? width : box.height };
   };
+  let leaving;
   const drop = () => {
+    clearTimeout(leaving);
     if (!picked) return;
     for (const dot of picked.moved) { dot.style.scale = ''; dot.style.translate = ''; }
     picked.dot.classList.remove('is-picked');
     picked = null;
     say.classList.remove('is-shown', 'is-touch');
   };
-  const pick = (dot, touch) => {
+  const pick = (dot, by) => {
+    const touch = by === 'touch';
+    clearTimeout(leaving);
     if (picked?.dot === dot) return;
     drop();
     const score = dot.closest('[data-score]');
@@ -351,6 +390,7 @@
       say.style.setProperty('--ox', `${mark.x - left}px`);
       say.style.setProperty('--oy', above ? '100%' : '0%');
       say.classList.add('is-shown');
+      if (by === 'keys') aloud(marks[index].text);
     });
   };
   const follow = () => {
@@ -387,21 +427,45 @@
   document.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch' && !e.buttons) return;
     const dot = nearest(e);
-    if (dot) pick(dot, e.pointerType === 'touch');
-    else if (picked && e.pointerType !== 'touch') drop();
+    if (dot) pick(dot, e.pointerType);
+    else if (picked && e.pointerType !== 'touch') {
+      // The words can be reached for and stay while the pointer is on them.
+      clearTimeout(leaving);
+      if (!say.contains(e.target)) leaving = setTimeout(drop, 140);
+    }
   }, { passive: true });
   document.addEventListener('pointerover', (e) => {
     const score = e.target instanceof Element && e.target.closest(TALKS);
     if (score) sentencesOf(score.dataset.score);
   }, { passive: true });
   document.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('.say.is-touch')) { follow(); return; }
+    if (e.target instanceof Element && e.target.closest('.say')) { follow(); return; }
     const dot = nearest(e);
     if (!dot) { drop(); return; }
-    if (hand === 'touch') { pick(dot, true); return; }
-    pick(dot, false);
-    follow();
+    pick(dot, hand);
+    if (hand !== 'touch') follow();
   });
+
+  // With a keyboard, the arrows walk the sentences from a section's name or a
+  // post's title, and Enter goes to the one being said.
+  const walks = (link) => {
+    const score = link.closest(TALKS) || (link.closest('.entry-title') && one('.is-passage', link.closest('.entry')));
+    const dots = score && all('.marks i', score);
+    return dots?.length ? { dots, from: dots.indexOf(one('.marks i', link.closest('.stave') || score)) } : null;
+  };
+  document.addEventListener('keydown', (e) => {
+    const link = document.activeElement?.closest?.('.stave-name, .entry-title a');
+    if (!link || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Enter' && picked) { e.preventDefault(); follow(); return; }
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const walk = step && walks(link);
+    if (!walk) return;
+    e.preventDefault();
+    const now = picked ? walk.dots.indexOf(picked.dot) : -1;
+    const next = now < 0 ? walk.from : now + step;
+    if (walk.dots[next]) pick(walk.dots[next], 'keys');
+  });
+  document.addEventListener('focusout', drop);
   addEventListener('scroll', drop, { passive: true });
   document.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') drop(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
@@ -442,6 +506,7 @@
       try {
         await navigator.clipboard.writeText(code.textContent);
         copy.textContent = 'Copied';
+        aloud('Code copied');
       } catch {
         getSelection().selectAllChildren(code);
         copy.textContent = 'Selected';
@@ -468,12 +533,22 @@
       wrap.setAttribute('aria-pressed', String(over && wrapping()));
       box.classList.toggle('is-wrapped', over && wrapping());
       box.classList.toggle('is-over', over && !wrapping());
+      // Something to stop at with the keyboard only where it can be scrolled.
+      over && !wrapping() ? pre.setAttribute('tabindex', '0') : pre.removeAttribute('tabindex');
     });
     listings.forEach(({ wrap }) => wrap.addEventListener('click', () => { memory.set('fe-wrap', wrapping() ? null : true); fit(); }));
     let width = 0;
     new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; fit(); } }).observe(root);
     document.fonts?.ready.then(fit);
   }
+
+  /* ---------- Links to a section ----------
+     A heading is a link to itself. With a mouse, pressing it copies the address. */
+  document.addEventListener('click', async (e) => {
+    const anchor = e.target instanceof Element && e.target.closest('.anchor');
+    if (!anchor || hand === 'touch' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    try { await navigator.clipboard.writeText(anchor.href); whisper('Link to this section copied'); } catch { /* the address bar has it */ }
+  });
 
   /* ---------- Things to find ---------- */
 
