@@ -10,6 +10,7 @@ colors:
   accent: "#4A2CA3"
   mark: "#4A2CA3"
   mark-soft: "#C6B9EC"
+  unread: "#9280D0"
   reader: "#F0AC00"
   select: "#D5C9F5"
   loose: "#8B74DC"
@@ -26,6 +27,7 @@ colors:
   night-accent: "#C6B6FA"
   night-mark: "#B29DF2"
   night-mark-soft: "#4B3D7B"
+  night-unread: "#6B5AA5"
   night-reader: "#F7C548"
   night-select: "#4B3C82"
   night-code-string: "#9BD6B4"
@@ -35,9 +37,12 @@ colors:
   end-ground: "#2B1B66"
   end-ink: "#F1EDFC"
   end-ink-2: "#C3B8EA"
-  night-end-ground: "#A797E4"
-  night-end-ink: "#170E30"
-  night-end-ink-2: "#2A1C55"
+  end-accent: "#E3DAFF"
+  end-mark: "#BCA9F6"
+  end-mark-soft: "#6A55B8"
+  night-end-ground: "#36246F"
+  night-end-ink-2: "#CBC1EE"
+  night-end-mark-soft: "#7A66C6"
 typography:
   display:
     fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
@@ -56,12 +61,18 @@ typography:
     fontSize: "1.1875rem"
     fontWeight: 600
     lineHeight: 1.35
-  hello:
+  onward:
     fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
-    fontSize: "clamp(1.5rem, 1.3rem + 0.9vw, 2.125rem)"
+    fontSize: "clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem)"
     fontWeight: 300
-    lineHeight: 1.22
-    letterSpacing: "-0.014em"
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  hello:
+    fontFamily: "Literata, 'Text Fallback', Georgia, 'Times New Roman', serif"
+    fontSize: "clamp(1.25rem, 1.17rem + 0.35vw, 1.5rem)"
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: "-0.006em"
   quotation:
     fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.375rem, 1.25rem + 0.55vw, 1.625rem)"
@@ -96,7 +107,8 @@ rounded:
 spacing:
   gutter: "clamp(1.25rem, 5vw, 4rem)"
   measure: "42rem"
-  rail: "15rem"
+  rail: "clamp(11rem, 17vw, 15rem)"
+  gap: "clamp(3rem, 6vw, 6rem)"
   page: "88rem"
   target: "2.75rem"
 components:
@@ -111,7 +123,7 @@ components:
     backgroundColor: "{colors.mark}"
     rounded: "{rounded.full}"
   score-mark-unread:
-    backgroundColor: "{colors.mark-soft}"
+    backgroundColor: "{colors.unread}"
   score-mark-reader:
     backgroundColor: "{colors.reader}"
   say:
@@ -176,13 +188,13 @@ Two palettes share one set of names through `light-dark()`. Night is chosen by e
 - **Ground**: a quiet lavender, or a deep violet at night. The only surface of a page.
 - **Fill** and **line**: one step off the ground, for code and for the rules between entries.
 - **Ink** and **second ink**: a violet close to black for text, and a softer one for descriptions and labels.
-- **Accent** and **mark**: the violet of links, of quotations and of full stops. **Soft mark** is the same violet laid on thinly: a sentence not yet read, an underline at rest.
+- **Accent** and **mark**: the violet of links, of quotations and of full stops. **Unread** is a paler violet for the sentences still ahead, and **soft mark** the palest, for an underline at rest.
 - **Reader**: the yellow of the yamabuki rose.
-- **End**: the ground of the other theme, a tone deeper than its own page, for the foot of every page.
+- **End**: a deep violet for the foot of every page. It is darker than the page by day and a step lighter than it at night, so it always reads as ground and never as a light left on.
 
-**The Reader Rule.** Yellow is only ever the reader: the page they are on, the sentence they are at, the place they stopped, a setting they turned on. It is one small dot, or a thin line under a word, and never a surface, a heading or a warning.
+**The Reader Rule.** Yellow is only ever the reader: the page they are on, the sentence they are at, the place they stopped, the full stop that wandered off from a page that is not there. It is one small dot, and never a line, a surface, a heading or a warning.
 
-**The Form Before Hue Rule.** No state is told by colour alone. Where a dot is current it also wears a ring; read and unread differ in lightness as much as in tone.
+**The Form Before Hue Rule.** No state is told by colour alone. The reader's dot always wears a ring; read and unread differ in lightness as much as in tone; a setting that is on is underlined.
 
 **The Contrast Rule.** Body text and code keep 7:1 or better in both themes, other text 4.5:1, and marks that carry meaning 3:1. Code comments are text.
 
@@ -192,8 +204,8 @@ Code is the one place with other hues: violet for keywords, green for strings, p
 
 Three families, self-hosted and cut down to the characters the site uses.
 
-- **Literata**, in two cuts. The display cut, weight 300 at its largest optical size, sets titles, headings, quotations and the opening line of the home page. The text cut, 400 to 600 and italic, sets everything that is read.
-- **Hanken Grotesk** for what the site says about the writing: navigation, dates, section names, buttons.
+- **Literata**, in two cuts. The display cut, weight 300 at its largest optical size, sets titles, headings and quotations. The text cut, 400 to 600 and italic, sets everything that is read, the opening line of the home page included.
+- **Hanken Grotesk** for what the site says about the writing: navigation, the author and the date, section names, buttons.
 - **JetBrains Mono** for code, without ligatures.
 
 Three local fallbacks, "Display Fallback", "Text Fallback" and "Sans Fallback", are the system's serif and sans adjusted to the same widths and heights, so a page does not move when the real faces arrive.
@@ -208,14 +220,16 @@ Labels are set in sentence case. There are no capitals for emphasis and no small
 
 ## Layout
 
-A page is up to 88rem wide with a gutter of 5vw. Everything hangs from the left edge of that page.
+A page is up to 88rem wide with a gutter of 5vw.
 
-- **Home**: one sentence saying who writes here and about what; the newest post with its title and opening side by side and its score below at poster size, one row to a section; then every other post, words at the left and score at the right.
-- **Post**: at 72rem and wider, contents in a 15rem margin that stays in sight, and the text beside it. Narrower than that, the text alone, with the score on one line under the title that stays at the top of the window and opens the contents.
-- **Index**: posts year by year, with the year in the margin and each score as one line, so lengths can be compared at a glance.
-- **End**: every page closes in the last full stop, grown into the ground of the other theme, with the posts on either side in it.
+**The Two Lines Rule.** Every page hangs from the same two lines. At the page edge is a margin for what is said about the writing: the monogram, the date, the names of sections, the year. A gap away is the line all writing hangs from: titles, text, listings, the next post. They hold at 64rem and wider; a narrower window has one line, and what was in the margin stands above what it belongs to. Everything is set from the left.
 
-Breakpoints: 46rem (code gets margins and corners), 60rem (two columns), 72rem (contents in the margin).
+- **Home**: one sentence saying who writes here and about what; the newest post with its title, its opening and its score at poster size, one row to a section, the names in the margin; then every other post with its score as a passage.
+- **Post**: the author and the date in the margin beside the title, then the contents beside the text, where they stay in sight. In a narrow window the score is one line under the title that stays at the top and opens the contents.
+- **Index**: posts year by year, with the year in the margin and each score as one line, so lengths can be compared at a glance. A whole entry is the link.
+- **End**: every page closes in the last full stop, grown into the ground the next post stands on, with the posts on either side in it.
+
+There are two breakpoints: 46rem (a listing gets corners and a larger size) and 64rem (the margin).
 
 Space marks what belongs together. Sections of a post are set apart by about four times the space between its paragraphs. A rule is drawn only between entries in a list.
 
@@ -237,11 +251,13 @@ One mark for each sentence, in reading order, sized by its number of words, in r
 - **Passage**: other posts on the home page, wrapped like a paragraph.
 - **Thread**: one small line in an index or at the end of a page.
 - **Contents**: beside a post, section by section.
-- **Strip**: on one line across a phone.
+- **Strip**: on one line across a phone. A short piece stops short; its dots are never larger than 0.625rem.
 
 At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read.
 
-Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it and the post opens at that sentence, which is lit for a moment. The score is hidden from screen readers, and whatever a dot does a link in words does too.
+A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line.
+
+Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
 
 ### Navigation
 
@@ -249,11 +265,13 @@ The monogram at the left; Writing, About and the theme switch at the right. The 
 
 ### Contents
 
-Section names, each a link, with its row of the score. In the margin they stay in sight; on a phone they open from the strip. The current section is set in ink.
+Section names, each a link, with its row of the score. In the margin they stay in sight; on a phone they open under the strip, a whole row is the link, and the same press closes them. The current section is set in ink.
+
+A heading in the text is a link to itself: pressing it copies the address of that section.
 
 ### Code
 
-On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". Wrapping is remembered. On a phone a listing runs from edge to edge.
+On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". Wrapping is remembered, and a wrapped line keeps its indentation. On a phone a listing runs from edge to edge.
 
 ### Quotation
 
@@ -265,11 +283,11 @@ A reader who left a post half read finds their yellow dot on every score of it, 
 
 ### The end
 
-The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, each with its score, then the monogram, the year and three links.
+The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, each with its score, then the monogram, which leads home, the year, and four links: all writing, two profiles and the feed.
 
 ### Things to find
 
-The monogram's full stop can be picked up and thrown (at the foot of the page on a touch screen). Typing "zen" sends everything but the writing away. Neither is announced on the page.
+The monogram's full stop can be picked up and thrown: with a pointer from the header, on a touch screen with a flick from the foot of the page. Typing "zen" sends everything but the writing away. Neither is announced on the page.
 
 ### Share pictures
 
@@ -280,12 +298,15 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 | What | How | Why |
 |---|---|---|
 | A dot under a hand | swells to about 16px, neighbours move aside, 0.35s | says which sentence is being asked |
-| Between pages | title and score travel to their new places, 0.55s | shows where the thing pressed went |
+| Between pages | the old text leaves in 0.12s, title and score travel to their new places in 0.55s, the new text arrives behind them | shows where the thing pressed went |
 | Theme | a circle grows from the switch, 0.72s | shows what changed, and from where |
 | Title's full stop | lands once, 0.7s | the page has arrived |
 | Home score | drawn left to right, once, under 1.3s | says it is read like a line |
 | End | grows with the scroll | says the text has ended |
 | Score beside a text | one dot fills at a time | says how far along the reader is |
+| Page not found | the full stop rolls off its title, once, 1.9s | says what happened |
+
+**The In Sight Rule.** Between pages only what is on the screen travels. A press made while things move is never lost: it ends the motion and does what it asked.
 
 Eased state changes use `cubic-bezier(0.16, 1, 0.3, 1)`. Under `prefers-reduced-motion` all of it is still, and every page is complete without it.
 
