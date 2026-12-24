@@ -354,15 +354,26 @@
       });
     } else {
       // Touch. A flick on the stop sends it up, towards wherever the finger
-      // was going; once it is up, each touch on it keeps it there.
+      // was going; once it is up, each touch on it keeps it there. A finger
+      // that pulls down wants the page above, and gets it.
       const grip = brand.querySelector('.grip');
+      const down = (from, y, x) => y - from.y > Math.abs(x - from.x);
+      let thrown = false;
+      grip?.addEventListener('touchmove', (e) => {
+        const [touch] = e.touches;
+        if (thrown || (pending && !down(pending, touch.clientY, touch.clientX))) e.preventDefault();
+      }, { passive: false });
       grip?.addEventListener('pointerdown', (e) => {
+        thrown = false;
         if (!ball && !root.classList.contains('zen')) pending = { x: e.clientX, y: e.clientY };
       });
       grip?.addEventListener('pointermove', (e) => {
         if (!pending || Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 12) return;
         const aside = e.clientX - pending.x;
+        const away = down(pending, e.clientY, e.clientX);
         pending = null;
+        if (away) return;
+        thrown = true;
         swallow();
         pickUp();
         ball.held = false;

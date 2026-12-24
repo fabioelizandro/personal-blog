@@ -30,10 +30,10 @@
   /* ---------- Theme ----------
      The switch is a full stop that grows until it is the page. A choice that
      matches the system is not a choice, and is forgotten. */
-  const themeButton = one('.theme');
+  const switches = all('.theme');
   const isDark = () => (root.dataset.theme || (night.matches ? 'dark' : 'light')) === 'dark';
   const showTheme = () => {
-    themeButton.setAttribute('aria-pressed', String(isDark()));
+    switches.forEach((button) => button.setAttribute('aria-pressed', String(isDark())));
     const ground = getComputedStyle(root).backgroundColor;
     all('meta[name="theme-color"]').forEach((meta) => { meta.content = ground; });
   };
@@ -46,14 +46,14 @@
     root.dataset.theme = next;
     showTheme();
   };
-  if (themeButton && CSS.supports('color', 'light-dark(#fff, #000)')) {
-    themeButton.hidden = false;
+  if (switches.length && CSS.supports('color', 'light-dark(#fff, #000)')) {
+    switches.forEach((button) => { button.hidden = false; });
     showTheme();
     night.addEventListener('change', showTheme);
-    themeButton.addEventListener('click', () => {
+    switches.forEach((button) => button.addEventListener('click', () => {
       if (!document.startViewTransition || still.matches) { turnTheme(); return; }
       if (turning) { turning.back(); return; }
-      const box = themeButton.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
       const x = box.left + box.width / 2;
       const y = box.top + box.height / 2;
       const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
@@ -76,7 +76,7 @@
         circle.onfinish = () => { if (backwards) turnTheme(); turning = null; turn.again = null; };
       }).catch(() => {});
       turn.finished.finally(() => { if (latest !== turn) return; turning = null; root.classList.remove('is-turning'); });
-    });
+    }));
   }
 
   /* ---------- Sentences ----------
@@ -341,7 +341,12 @@
         if (innerHeight - bottom < needs) scrollBy({ top, behavior: 'instant' });
         contents.style.setProperty('--from', `${Math.max(0, strip.getBoundingClientRect().bottom)}px`);
       });
-      contents.addEventListener('toggle', (e) => strip?.setAttribute('aria-expanded', String(e.newState === 'open')));
+      contents.addEventListener('toggle', (e) => {
+        strip?.setAttribute('aria-expanded', String(e.newState === 'open'));
+        // A list longer than the window opens at the section being read.
+        const now = one('.is-current', contents);
+        if (e.newState === 'open' && now) contents.scrollTop = now.offsetTop - (contents.clientHeight - now.offsetHeight) / 2;
+      });
       contents.addEventListener('click', (e) => { if (e.target.closest('a')) contents.hidePopover?.(); });
       contents.addEventListener('focusout', (e) => { if (e.relatedTarget && !contents.contains(e.relatedTarget) && e.relatedTarget !== strip) contents.hidePopover?.(); });
     }
@@ -539,7 +544,11 @@
   if (!piece) { showStops(); addEventListener('pageshow', (e) => { if (e.persisted) showStops(); }); }
 
   /* ---------- Code ---------- */
-  const wrapping = () => memory.get('fe-wrap') === true;
+  // A phone is narrower than most lines, so there they are wrapped unless the
+  // reader says otherwise.
+  const narrow = matchMedia('(max-width: 45.99rem)');
+  let chosen = memory.get('fe-wrap');
+  const wrapping = () => chosen ?? narrow.matches;
   const listings = all('.code').map((box) => {
     const pre = one('pre', box);
     const code = one('code', pre);
@@ -587,19 +596,20 @@
       // Something to stop at with the keyboard only where it can be scrolled.
       over && !wrapping() ? pre.setAttribute('tabindex', '0') : pre.removeAttribute('tabindex');
     });
-    listings.forEach(({ wrap }) => wrap.addEventListener('click', () => { memory.set('fe-wrap', wrapping() ? null : true); fit(); }));
+    listings.forEach(({ wrap }) => wrap.addEventListener('click', () => { chosen = !wrapping(); memory.set('fe-wrap', chosen); fit(); }));
     let width = 0;
     new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; fit(); } }).observe(root);
     document.fonts?.ready.then(fit);
   }
 
   /* ---------- Links to a section ----------
-     A heading is a link to itself. With a mouse, pressing it copies the address;
-     a finger may have come down on it by chance, so nothing is copied then. */
+     A heading is a link to itself, and pressing it copies the address. A finger
+     comes down on one by chance, on its way to scroll, so there it does nothing:
+     holding it still offers the link, and the contents lead to every section. */
   document.addEventListener('click', async (e) => {
     const anchor = e.target instanceof Element && e.target.closest('.anchor');
     if (!anchor || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    if (hand === 'touch') { whisper('The address now leads to this section'); return; }
+    if (hand === 'touch' && e.detail) { e.preventDefault(); return; }
     try { await navigator.clipboard.writeText(anchor.href); whisper('Link to this section copied'); } catch { /* the address bar has it */ }
   });
 

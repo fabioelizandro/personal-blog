@@ -170,7 +170,8 @@ h1, h2, h3, p { margin: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0 1rem;
 }
 .brand { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; user-select: none; -webkit-user-select: none; }
 /* The drawing starts 4.7/48 inside its box; pull it back so the f meets the text edge. */
@@ -218,6 +219,10 @@ h1, h2, h3, p { margin: 0; }
 .theme:hover { color: var(--ink); }
 .theme svg { width: 1.375rem; height: 1.375rem; transition: rotate 0.6s var(--settle); }
 .theme[aria-pressed="true"] svg { rotate: 180deg; }
+/* With its name beside it, at the foot of the contents that open on a phone:
+   whoever is reading there is far from the top of the page. */
+.theme.is-worded { display: flex; justify-content: space-between; align-items: center; width: calc(100% + 0.25rem); margin: 0.75rem 0 -0.75rem; font: 500 0.9375rem/1.35 var(--sans); }
+.theme.is-worded[hidden] { display: none; }
 
 /* ---------- The score ----------
    A score is set like type: every measure is in ems, so its font size is its
@@ -362,7 +367,7 @@ h1, h2, h3, p { margin: 0; }
 .say.is-beside { max-width: min(calc(var(--rail) + var(--gap) - 1.75rem), 24rem); }
 .say.is-thing { font: 500 0.9375rem/1.4 var(--sans); }
 .say-go { display: block; margin-top: 0.5rem; padding-top: 0.5625rem; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); font: 600 0.9375rem/1.4 var(--sans); }
-.marks .is-picked { position: relative; z-index: 1; }
+.marks.marks .is-picked { position: relative; z-index: 1; color: var(--accent); }
 :is(.is-poster, .is-passage, .is-contents) .marks { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 /* The sentence someone asked for is lit, and goes out slowly. */
 @property --lit { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -410,7 +415,7 @@ h1, h2, h3, p { margin: 0; }
 .opener h1 {
   width: var(--title);
   view-transition-class: title;
-  font: 300 clamp(2.375rem, 1.55rem + 3.6vw, 4.5rem)/1.04 var(--display);
+  font: 300 min(12vw, clamp(2.375rem, 1.55rem + 3.6vw, 4.5rem))/1.04 var(--display);
   letter-spacing: -0.026em;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -420,6 +425,12 @@ h1, h2, h3, p { margin: 0; }
   .opener { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; }
   .opener h1 { grid-column: 2; }
   .opener .meta { grid-area: 1 / 1; display: grid; margin: 0; }
+}
+/* A phone on its side: the title steps back, so that the first screen has text on it. */
+@media (max-height: 30rem) {
+  .opener { padding: 1rem 0; }
+  .opener h1 { font-size: min(12vw, 2.25rem); width: auto; }
+  .opener .meta { margin-top: 0.625rem; }
 }
 /* Offered to someone who has been here before. */
 .back-to {
@@ -662,7 +673,7 @@ html:has(.contents:popover-open) { overflow: hidden; }
 @media (min-width: 64rem) { .end-row { display: grid; grid-template-columns: var(--rail) auto 1fr; column-gap: var(--gap); } }
 .end-row .end-mark { position: relative; flex: none; text-decoration: none; }
 /* Room for a finger to take hold of the full stop. */
-.grip { position: absolute; left: 0.77rem; top: 0.69rem; width: 2.5rem; height: 2.5rem; touch-action: none; }
+.grip { position: absolute; left: 0.77rem; top: 0.69rem; width: 2.5rem; height: 2.5rem; touch-action: pan-y; }
 .end-mark .mark { width: 2.75rem; height: 2.75rem; margin-left: -0.27rem; }
 .end-row a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-underline-offset: 0.3em; }
 .end :focus-visible { outline-color: var(--accent); }

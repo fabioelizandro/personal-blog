@@ -18,6 +18,7 @@
     </button>
     <nav class="contents" id="contents" popover aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true) }}
+        {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     {{- /* A heading becomes a link to itself, unless it already holds one. It is done here and not in a Markdown hook, so that feeds and summaries stay plain. */}}
     <div class="prose" id="opening">
