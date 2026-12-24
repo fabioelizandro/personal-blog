@@ -57,16 +57,17 @@ typography:
     lineHeight: 1.15
     letterSpacing: "-0.018em"
   title:
-    fontFamily: "Literata, 'Text Fallback', Georgia, 'Times New Roman', serif"
-    fontSize: "1.1875rem"
-    fontWeight: 600
-    lineHeight: 1.35
-  onward:
     fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
-    fontSize: "clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem)"
+    fontSize: "clamp(1.375rem, 1.3rem + 0.35vw, 1.5625rem)"
     fontWeight: 300
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
+    lineHeight: 1.25
+    letterSpacing: "-0.012em"
+  entry:
+    fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
+    fontSize: "clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem)"
+    fontWeight: 300
+    lineHeight: 1.14
+    letterSpacing: "-0.018em"
   hello:
     fontFamily: "Literata, 'Text Fallback', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.25rem, 1.17rem + 0.35vw, 1.5rem)"
@@ -96,9 +97,9 @@ typography:
     lineHeight: 1
   code:
     fontFamily: "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
-    fontSize: "0.875rem"
+    fontSize: "clamp(0.875rem, 0.495rem + 0.595vw, 1rem)"
     fontWeight: 400
-    lineHeight: 1.7
+    lineHeight: 1.65
 rounded:
   image: "0.375rem"
   code: "0.5rem"
@@ -210,11 +211,13 @@ Three families, self-hosted and cut down to the characters the site uses.
 
 Three local fallbacks, "Display Fallback", "Text Fallback" and "Sans Fallback", are the system's serif and sans adjusted to the same widths and heights, so a page does not move when the real faces arrive.
 
-**The Full Stop Rule.** The title of a page ends in a full stop in the mark's violet. Titles in lists and links do not: they are not where anything ends.
+**The Full Stop Rule.** The title of a page ends in a full stop in the mark's violet. A title that leads somewhere has none until it is pointed at: then it takes the accent and its full stop, as it will stand on the page it leads to. Nothing is underlined at that size.
 
 **The Same Lines Rule.** A post's title is always 11.5em wide, whatever its size, so it breaks into the same lines on the home page, on the post and at the foot of another post, and can travel between them.
 
 **The Measure Rule.** Text runs no wider than 42rem, about 70 characters.
+
+A title that begins with a straight stem is set 0.055em to the left, so that the stem stands on the line.
 
 Labels are set in sentence case. There are no capitals for emphasis and no small label above a heading.
 
@@ -229,7 +232,7 @@ A page is up to 88rem wide with a gutter of 5vw.
 - **Index**: posts year by year, with the year in the margin and each score as one line, so lengths can be compared at a glance. A whole entry is the link.
 - **End**: every page closes in the last full stop, grown into the ground the next post stands on, with the posts on either side in it.
 
-There are two breakpoints: 46rem (the poster, and a listing with corners and a larger size) and 64rem (the margin).
+There are two breakpoints: 46rem (the poster, and a listing with corners and a larger size) and 64rem (the margin, and a listing that runs from the text to the edge of the page). A window under 30rem high, a phone on its side, has a smaller title, so that its first screen has text on it.
 
 Space marks what belongs together. Sections of a post are set apart by about four times the space between its paragraphs. A rule is drawn only between entries in a list.
 
@@ -255,9 +258,9 @@ One mark for each sentence, in reading order, sized by its number of words, in r
 
 At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read.
 
-A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line. It is never smaller than 3px across, except in the strip.
+A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line. It is never smaller than 3px across, except in the strip. Where a row wraps, the first two marks of a section stay together and so do the last two: no dot is left alone.
 
-Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The sentence keeps clear of the name of its section. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
+Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words open on the side the pointer came from, so they are never in its way, and beside a post they keep to the margin. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line under the score says what the dots are, and turns into the keys to use when a keyboard gets there. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
 
 ### Navigation
 
@@ -265,15 +268,15 @@ The monogram at the left; Writing, About and the theme switch at the right. The 
 
 ### Contents
 
-Section names, each a link, with its row of the score. In the margin they stay in sight; on a phone they open under the strip, which goes to the top of the window first when there is no room for them below, a whole row is the link, and the same press closes them. The current section is set in ink.
+Section names, each a link, with its row of the score. In the margin they stay in sight; on a phone they open under the strip, which goes to the top of the window first when there is no room for them below, a whole row is the link, and the same press closes them; so does a press on the dimmed page, and it does nothing else. They open at the section being read, and end in the theme switch, for whoever is far from the top. The current section is set in ink.
 
 **The One Line Rule.** The reader is where their eye is: a third of the way down the window. That one line decides the dot, the section named and the place remembered, so they never disagree.
 
-A heading in the text is a link to itself. Reached for, it says "Copy link", and pressing it does.
+A heading in the text is a link to itself. Reached for, it says "Copy link", and pressing it does. A finger that lands on one is on its way to scroll, so there it does nothing.
 
 ### Code
 
-On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". Wrapping is remembered, and a wrapped line keeps its indentation. On a phone a listing runs from edge to edge.
+On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines". A phone wraps to begin with. The choice is remembered, and a wrapped line keeps its indentation. On a phone a listing runs from edge to edge.
 
 ### Quotation
 
@@ -289,7 +292,7 @@ The last full stop rises as the page runs out and grows until it is the ground. 
 
 ### Things to find
 
-The monogram's full stop can be picked up and thrown: with a pointer from the header, on a touch screen with a flick from the foot of the page. Typing "zen" sends everything but the writing away and leaves one full stop in the corner, which brings it all back. Neither is announced on the page.
+The monogram's full stop can be picked up and thrown: with a pointer from the header, on a touch screen with a flick upwards from the foot of the page. A pull down there scrolls, as it does anywhere. Typing "zen" sends everything but the writing away and leaves one full stop in the corner, which brings it all back. Neither is announced on the page.
 
 ### Share pictures
 
@@ -301,9 +304,9 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 |---|---|---|
 | A dot under a hand | swells to about 16px, neighbours move aside, 0.35s | says which sentence is being asked |
 | Between pages | the old text leaves in 0.12s, title and score travel to their new places in 0.45s, the new text arrives behind them | shows where the thing pressed went |
-| Leaving from the end | the ground gathers into the full stop of the next title, 0.48s | the end of one piece is the start of the next |
+| Leaving from the end | the ground gathers into the full stop of the next title, 0.48s, and the text comes after it | the end of one piece is the start of the next |
 | Theme | a circle grows from the switch, 0.68s; pressed again, it turns back where it is | shows what changed, and from where |
-| Title's full stop | lands once, 0.7s | the page has arrived |
+| Title's full stop | falls to the line and settles, once, 0.7s | the page has arrived |
 | Home score | written dot by dot, once, in about a second | says it is read like a line |
 | A sentence gone to | lit for 4s, then goes out over 0.8s | says which one it is |
 | End | grows with the scroll | says the text has ended |

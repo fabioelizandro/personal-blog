@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T21:45:29.000Z",
+  "generatedAt": "2026-12-24T22:22:50.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -631,11 +631,11 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Parts of a section, in the text cut."
+        "purpose": "Parts of a section."
       },
-      "onward": {
-        "displayName": "Onward",
-        "purpose": "The newer and the older post at the foot of a page."
+      "entry": {
+        "displayName": "Entry",
+        "purpose": "The title of a post in the list on the home page, and at the foot of another post."
       },
       "hello": {
         "displayName": "Hello",
@@ -805,7 +805,7 @@
       },
       {
         "name": "The Full Stop Rule",
-        "body": "The title of a page ends in a full stop in the mark's violet. Titles in lists and links do not: they are not where anything ends.",
+        "body": "The title of a page ends in a full stop in the mark's violet. A title that leads somewhere has none until it is pointed at: then it takes the accent and its full stop, as it will stand on the page it leads to. Nothing is underlined at that size.",
         "section": "typography"
       },
       {
@@ -851,6 +851,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "bfa607f2847d6c8c77cce08c0f5e2db1f68b8bea0a324e98b9030568b9ab56d5"
+    "digest": "004294b868c68add23f7984774c488889fd29402261918cdd5b3029a6370e2cb"
   }
 }

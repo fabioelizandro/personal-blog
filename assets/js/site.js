@@ -46,6 +46,13 @@
     root.dataset.theme = next;
     showTheme();
   };
+  // Taken back, everything is as it was, and the switch has no turn left to make.
+  const untheme = () => {
+    root.classList.add('is-undone');
+    turnTheme();
+    getComputedStyle(one('svg', switches[0])).rotate;
+    root.classList.remove('is-undone');
+  };
   if (switches.length && CSS.supports('color', 'light-dark(#fff, #000)')) {
     switches.forEach((button) => { button.hidden = false; });
     showTheme();
@@ -66,14 +73,24 @@
       const back = () => { backwards = !backwards; circle?.reverse(); };
       turn.again = ({ clientX, clientY }) => { const on = clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom; if (on) back(); return on; };
       turning = { back };
+      // Whoever scrolls has gone on reading: the page is what they chose, at once.
+      const cut = () => {
+        if (circle) circle.onfinish = null;
+        turn.skipTransition();
+        if (backwards) turn.updateCallbackDone.then(untheme);
+      };
+      for (const kind of ['wheel', 'touchmove']) {
+        addEventListener(kind, cut, { passive: true, once: true });
+        turn.finished.finally(() => removeEventListener(kind, cut));
+      }
       document.dispatchEvent(new CustomEvent('fe:moving', { detail: turn }));
       turn.ready.then(() => {
-        if (backwards) { turnTheme(); turn.skipTransition(); return; }
+        if (backwards) { untheme(); turn.skipTransition(); return; }
         circle = root.animate(
           { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
           { duration: 680, easing: 'cubic-bezier(0.4, 0, 0.1, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
         );
-        circle.onfinish = () => { if (backwards) turnTheme(); turning = null; turn.again = null; };
+        circle.onfinish = () => { if (backwards) untheme(); turning = null; turn.again = null; };
       }).catch(() => {});
       turn.finished.finally(() => { if (latest !== turn) return; turning = null; root.classList.remove('is-turning'); });
     }));
@@ -489,10 +506,11 @@
     }
     return best;
   };
-  let lastY = 0;
+  let last = { clientY: 0, timeStamp: 0 };
   document.addEventListener('pointermove', (e) => {
-    drift = drift * 0.6 + Math.max(-6, Math.min(6, e.clientY - lastY));
-    lastY = e.clientY;
+    // Which way the hand is going, up or down, over its last few moves.
+    drift = (e.timeStamp - last.timeStamp > 120 ? 0 : drift * 0.6) + Math.max(-6, Math.min(6, e.clientY - last.clientY));
+    last = e;
     if ((e.pointerType === 'touch' && !e.buttons) || root.classList.contains('playing')) return;
     const dot = nearest(e);
     if (dot) pick(dot, e.pointerType);
