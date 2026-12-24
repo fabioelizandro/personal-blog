@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T23:34:59.000Z",
+  "generatedAt": "2026-12-24T23:58:34.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -680,7 +680,7 @@
       },
       {
         "name": "gather",
-        "value": "0.48s cubic-bezier(0.4, 0, 0.2, 1)",
+        "value": "0.44s cubic-bezier(0.32, 0, 0.1, 1)",
         "purpose": "The ground at the foot of a page going to the full stop of the next title."
       },
       {
@@ -834,7 +834,7 @@
       },
       {
         "name": "The In Sight Rule",
-        "body": "Between pages only what is on the screen travels, a title is always one title that grows and never two that cross, and nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.",
+        "body": "Between pages only what is on the screen travels, one title goes with the reader, broken into the lines it will have where it arrives, and one that cannot keep its lines fades with the text around it. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.",
         "section": "motion"
       }
     ],
@@ -855,6 +855,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "166fdce605a4d15d2de97fb1fcd12c01bb3389cefdc112de814b408bd523410b"
+    "digest": "03fff8f2fa73ce015086d6e59b8b3cba14b2302a3830b99b813ccfc731e0bafb"
   }
 }

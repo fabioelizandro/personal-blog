@@ -310,7 +310,7 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 |---|---|---|
 | A dot under a hand | swells to about 16px, neighbours move aside, 0.35s | says which sentence is being asked |
 | Between pages | the old text leaves in 0.12s, the title pressed and the score travel to their new places in 0.45s, the new text arrives behind them | shows where the thing pressed went |
-| Leaving from the end | the ground gathers into the full stop of the next title, 0.48s, and the text comes after it | the end of one piece is the start of the next |
+| Leaving from the end | the ground sinks clear of the title that rises out of it, then gathers into its full stop, 0.44s, and the text comes after it | the end of one piece is the start of the next |
 | Theme | a circle grows from the switch, 0.68s; pressed again, it turns back where it is | shows what changed, and from where |
 | Title's full stop | falls to the line and settles, once, 0.7s; one that pointing at the title called up comes along with it instead | the page has arrived |
 | Home score | written dot by dot, once, in about a second | says it is read like a line |
@@ -319,7 +319,7 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 | Score beside a text | one dot fills at a time | says how far along the reader is |
 | Page not found | the full stop rolls off its title, once, 1.9s | says what happened |
 
-**The In Sight Rule.** Between pages only what is on the screen travels, a title is always one title that grows and never two that cross, and nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.
+**The In Sight Rule.** Between pages only what is on the screen travels, one title goes with the reader, broken into the lines it will have where it arrives, and one that cannot keep its lines fades with the text around it. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.
 
 Eased state changes use `cubic-bezier(0.16, 1, 0.3, 1)`. Under `prefers-reduced-motion` all of it is still, and every page is complete without it.
 

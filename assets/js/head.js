@@ -38,17 +38,32 @@
     try { sessionStorage.setItem('fe-ground', JSON.stringify([parseFloat(getComputedStyle(end).getPropertyValue('--r')), top])); } catch { return; }
     end.classList.add('is-ground');
   };
-  // The title someone leaves by becomes the title of the next page, and the
-  // others stay here with the text.
+  // One title goes from page to page: the one that was pressed, or the one the
+  // page is about. The others stay with their text.
+  const TITLE = '[style*="view-transition-name:title"]';
+  const isTitle = (element) => /^title/.test(element.style.viewTransitionName || element.dataset.name);
+  const lines = (title) => Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight));
+  let pressed = null;
+  addEventListener('click', (e) => { pressed = e.target instanceof Element ? e.target.closest('a') : null; }, true);
   const leave = (url) => {
-    const link = [...document.querySelectorAll('a')].find((a) => a.href === url && a.matches(':hover, :focus-visible') && a.querySelector('.stop'));
-    if (!link) { leaveBehind(); return; }
-    leaveBehind((element) => /^title/.test(element.style.viewTransitionName) && !element.contains(link) && !link.contains(element));
-    // The full stop that pointing at it called up goes along.
-    if (parseFloat(getComputedStyle(link.querySelector('.stop')).scale) > 0) try { sessionStorage.setItem('fe-closed', '1'); } catch { /* storage is off */ }
-    if (!link.closest('.index')) return;
-    link.style.height = `${link.offsetHeight}px`;
-    link.classList.add('is-leaving');
+    const link = pressed?.href === url ? pressed : null;
+    const title = link ? link.closest(TITLE) || link.querySelector(TITLE) : document.querySelector(`.opener ${TITLE}`);
+    if (link && title) {
+      // It breaks as it will on its own page before it goes, so that it is one
+      // title that grows, and never two that cross.
+      const page = getComputedStyle(root);
+      const [column, size] = ['--column', '--title-size'].map((name) => parseFloat(page.getPropertyValue(name)));
+      const own = parseFloat(getComputedStyle(title).fontSize);
+      // The typeface runs a hundredth wider at small sizes.
+      if (own < size * 0.95) { title.style.width = `${Math.min(column, 15.6 * size) * own / size * 1.013}px`; title.classList.add('is-leaving'); }
+    }
+    leaveBehind((element) => isTitle(element) && element !== title);
+    if (!title || left.includes(title)) return;
+    // Whether the pointer had called up its full stop, and whether it leaves
+    // from the ground at the foot of a page.
+    const stop = link?.querySelector('.stop');
+    const closed = Boolean(stop) && parseFloat(getComputedStyle(stop).scale) > 0;
+    try { sessionStorage.setItem('fe-title', JSON.stringify([title.style.viewTransitionName, lines(title), closed, Boolean(title.closest('.end'))])); } catch { /* storage is off */ }
   };
   const take = (key) => {
     try { const value = JSON.parse(sessionStorage.getItem(key)); sessionStorage.removeItem(key); return value; } catch { return null; }
@@ -75,20 +90,18 @@
     const size = parseFloat(getComputedStyle(stop).fontSize);
     const [x, y, small] = [box.left + dx * size, box.bottom - dy * size, dr * size];
     // It sinks clear of the title first, and comes up to it as a full stop.
-    const low = Math.max(top, box.bottom + size);
+    const low = Math.max(top + 2.4 * size, box.bottom + size);
     const mix = (from, to, share) => from + (to - from) * share;
     const frames = [];
     for (let i = 0; i <= 20; i++) {
       const p = i / 20;
       const r = wide ** (1 - p) * small ** p;
-      const over = p < 0.3 ? mix(top, low, p / 0.3) : mix(low, y - small, ((p - 0.3) / 0.7) ** 1.6);
+      const over = p < 0.2 ? mix(top, low, p / 0.2) : mix(low, y - small, ((p - 0.2) / 0.8) ** 1.8);
       frames.push({ ...whole, clipPath: at(r, mix(innerWidth / 2, x, p), over + r) });
     }
     frames[12].backgroundColor = 'var(--foot)';
     frames[20].backgroundColor = 'var(--mark)';
-    run(frames, { duration: 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }).finished.then(() => {
-      root.classList.replace('gathering', 'gathered');
-    }).catch(() => {});
+    run(frames, { duration: 440, easing: 'cubic-bezier(0.32, 0, 0.1, 1)' }).finished.then(() => root.classList.add('gathered')).catch(() => {});
   };
 
   addEventListener('pageswap', (e) => { if (e.viewTransition) { leave(e.activation?.entry?.url); leaveGround(); } });
@@ -96,8 +109,8 @@
     if (!e.persisted) return;
     takeBack();
     document.querySelector('.is-ground')?.classList.remove('is-ground');
-    const link = document.querySelector('.is-leaving');
-    if (link) { link.classList.remove('is-leaving'); link.style.height = ''; }
+    const title = document.querySelector('.is-leaving');
+    if (title) { title.classList.remove('is-leaving'); title.style.width = ''; }
   });
   addEventListener('pagereveal', (e) => {
     const change = e.viewTransition;
@@ -107,11 +120,12 @@
     deep = /^#s([3-9]|\d\d+)$/.test(location.hash);
     takeBack();
     const ground = take('fe-ground');
-    root.classList.toggle('closed', Boolean(take('fe-closed')));
-    // A title is dark on the page and light on the ground at its foot. It leaves
-    // that ground for the top of a page, but none goes the other way, and an
-    // index, reached from there, has too many of them.
-    leaveBehind((element) => element.closest(ground ? '.end, .index' : '.end'));
+    // A title arrives only where it is as many lines long as it was, and never
+    // on the ground at the foot of a page, where it would be light on light.
+    const [name, long, closed, lifted] = take('fe-title') || [];
+    root.classList.toggle('closed', Boolean(closed));
+    root.classList.toggle('lifted', Boolean(lifted));
+    leaveBehind((element) => isTitle(element) && (element.style.viewTransitionName !== name || lines(element) !== long || element.closest('.end')));
     moving(change);
     change.ready.then(() => {
       // The new text waits for a title or a score on its way to its place.
@@ -121,8 +135,8 @@
     change.finished.finally(() => {
       deep = false;
       takeBack();
-      root.classList.remove('carries');
-      if (root.classList.contains('gathering')) root.classList.replace('gathering', 'gathered');
+      if (root.classList.contains('gathering')) root.classList.add('gathered');
+      root.classList.remove('carries', 'gathering', 'lifted');
     });
     // Whoever scrolls has begun to read, and nothing may pass over the text.
     const begin = () => change.skipTransition();

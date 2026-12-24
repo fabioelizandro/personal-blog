@@ -74,7 +74,8 @@
       const moon = one('svg', button).getBoundingClientRect();
       const x = moon.left + moon.width / 2;
       const y = moon.top + moon.height / 2;
-      const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      // A little past the far corner, for the circle slows down as it gets there.
+      const reach = 1.12 * Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       root.classList.add('is-turning');
       const turn = document.startViewTransition(turnTheme);
       latest = turn;

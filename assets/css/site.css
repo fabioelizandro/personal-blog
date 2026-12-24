@@ -97,6 +97,10 @@
   :root[data-theme="dark"] { color-scheme: dark; }
 }
 
+/* Lengths, so that the script that sees a title off can ask for them. */
+@property --column { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --title-size { syntax: "<length>"; inherits: true; initial-value: 64px; }
+
 /* ---------- Ground ---------- */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -133,8 +137,11 @@ a:hover { text-decoration-color: currentColor; }
 /* A title that can be pressed ends in nothing, until someone points at it. */
 .title-link { color: var(--ink); text-decoration: none; transition: color 0.2s; }
 .title-link .stop { display: inline-block; width: 0; scale: 0; transform-origin: 0.12em 78%; transition: scale 0.4s var(--settle); }
-.title-link:hover, a:hover .title-link { color: var(--accent); }
-:is(a:hover, a:focus-visible) .stop { scale: 1; }
+a:focus-visible .stop { scale: 1; }
+@media (hover: hover) {
+  .title-link:hover, a:hover .title-link { color: var(--accent); }
+  a:hover .stop { scale: 1; }
+}
 ol, ul { margin: 0; padding: 0; list-style: none; }
 h1, h2, h3, p { margin: 0; }
 
@@ -506,8 +513,6 @@ h1, h2, h3, p { margin: 0; }
 .index li { position: relative; padding: 1.125rem 0 1.625rem; text-wrap: balance; }
 .index :is(h2, h3) { font: inherit; }
 .index .title-link { display: block; view-transition-class: title; }
-/* On its way to being the title of a page it breaks as it will break there. */
-.index .title-link.is-leaving { width: min(var(--title), var(--column) * 0.6); }
 .index .marks { pointer-events: none; }
 .index .resume { margin: 0; }
 .index .resume a { position: relative; z-index: 1; min-height: 0; margin: -0.25rem 0; padding: 0.25rem 0; font: inherit; letter-spacing: 0; font-weight: 500; color: var(--accent); }
@@ -822,25 +827,26 @@ html.is-open :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
   ::view-transition-old(root), ::view-transition-old(*):only-child { animation-duration: 0.12s; }
   ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: var(--wait, 0.06s); animation-fill-mode: both; }
   .carries { --wait: 0.16s; }
-  .gathering { --wait: 0.2s; }
+  .gathering { --wait: 0.3s; }
   .no-header .site-header, .no-header .site-nav a.is-active span::after { view-transition-name: none; }
   /* A title breaks the same way on both pages, so it is one title that grows,
      never two that cross. One without a counterpart comes or goes with the text. */
-  html:not(.gathering)::view-transition-old(.title) { opacity: 0; animation: none; }
-  html:not(.gathering)::view-transition-new(.title) { animation: none; }
-  html:not(.gathering)::view-transition-old(.title):only-child { animation: gone 0.12s both; }
-  html:not(.gathering)::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.06s) both; }
+  html:not(.lifted)::view-transition-old(.title) { opacity: 0; animation: none; }
+  html:not(.lifted)::view-transition-new(.title) { animation: none; }
+  html::view-transition-old(.title):only-child { animation: gone 0.12s var(--settle) both; }
+  html::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.06s) var(--settle) both; }
   ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.4s; }
   /* Rows travel only where both pages have them. */
   @media (max-width: 63.99rem) { .is-poster .marks { view-transition-name: none !important; } }
 
   /* The ground someone leaves from goes to the next title as its full stop. The
      title is light until it has left it. */
+  .is-ground { background: none; }
   .is-ground .end-ground { view-transition-name: ground; }
   ::view-transition-group(ground) { background: var(--foot); animation: none; }
   ::view-transition-old(ground) { opacity: 0; animation: none; }
-  .gathering::view-transition-old(.title), .gathering::view-transition-new(.title) { animation-duration: 0.06s; animation-delay: 0.06s; animation-fill-mode: both; }
-  .gathering h1 .stop { opacity: 0; }
+  .lifted::view-transition-old(.title), .lifted::view-transition-new(.title) { animation-duration: 0.06s; animation-delay: 0.06s; animation-fill-mode: both; }
+  .gathering:not(.gathered) h1 .stop { opacity: 0; }
 
   /* The full stop closes the title. */
   .opener .stop { display: inline-block; transform-origin: 50% 92%; animation: land 0.7s 0.2s backwards; }
@@ -848,7 +854,7 @@ html.is-open :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
   /* One that has just gathered lands where it is, and one that the pointer had
      called up under the link came along with its title. */
   :is(.gathering, .gathered, .closed) .opener .stop { animation: none; }
-  .gathered h1 .stop { display: inline-block; transform-origin: 50% 92%; animation: press 0.32s var(--settle); }
+  .gathered .opener .stop { display: inline-block; transform-origin: 50% 92%; animation: press 0.32s var(--settle); }
 
   .page-lost .opener .stop { animation: roll 1.9s 0.5s both; }
   .page-lost .opener .stop::before { animation: come 0.5s 1.6s both; }
