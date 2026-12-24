@@ -160,6 +160,7 @@
     let begins = [];
     let at = -1;
     let section = -1;
+    let within = false;
     let queued = false;
     let held = null;
     let wide = innerWidth;
@@ -168,6 +169,8 @@
     // The first mark of each section, taken from the score itself.
     let counted = 0;
     const firsts = (staves[0] || []).map((stave) => { const first = counted; counted += all('.marks i', stave).length; return first; });
+
+    const opensNamed = !!staves[0]?.length && one('a', staves[0][0]).hash !== '#opening';
 
     const measure = () => {
       const boxes = marks.map((mark) => [...rangeOf(mark).getClientRects()]);
@@ -204,7 +207,9 @@
       if (next !== at) show(next);
       if (begins[next]) seat = (begins[next] - scrollY) / tall;
       const nowIn = Math.max(0, firsts.findLastIndex((first) => first <= next));
-      if (nowIn !== section) name(nowIn);
+      // Before a named first section begins to be read, the line says what it is.
+      const inside = nowIn > 0 || (next > 0 && opensNamed);
+      if (nowIn !== section || inside !== within) name(nowIn, inside);
     };
     const hold = (mark) => {
       const mine = { mark, y: null };
@@ -225,8 +230,9 @@
       }
       at = next;
     };
-    const name = (nowIn) => {
+    const name = (nowIn, inside) => {
       section = nowIn;
+      within = inside;
       for (const list of staves) {
         list.forEach((stave, i) => {
           stave.classList.toggle('is-current', i === section);
@@ -235,8 +241,8 @@
       }
       if (stripName) {
         const title = one('.stave-name', staves[0][section]).textContent;
-        stripName.textContent = section > 0 ? title : stripWord;
-        section > 0 ? strip.setAttribute('aria-label', `${stripWord}: ${title}`) : strip.removeAttribute('aria-label');
+        stripName.textContent = within ? title : stripWord;
+        within ? strip.setAttribute('aria-label', `${stripWord}: ${title}`) : strip.removeAttribute('aria-label');
       }
       // A contents longer than the window keeps the current section in sight.
       const stave = staves[0]?.[section];

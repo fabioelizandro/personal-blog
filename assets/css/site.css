@@ -555,6 +555,10 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .prose ol { list-style: decimal; }
 .prose ol > li::marker { color: var(--ink-2); font: 500 0.9em var(--sans); }
 .prose li + li { margin-top: 0.5em; }
+/* A task list: a ring is still to do, a full stop is done. */
+.prose li input { appearance: none; box-sizing: border-box; position: relative; top: 0.06em; width: 0.7em; height: 0.7em; margin: 0 0.4em 0 -1.2em; border: 0.1em solid var(--mark); border-radius: 50%; }
+.prose li input:checked { background: var(--mark); }
+.prose ul > li:has(> input, > p > input)::before { content: none; }
 .prose ul > li { position: relative; }
 .prose ul > li::before { content: ""; position: absolute; left: -1.05em; top: 0.62em; width: 0.4em; height: 0.4em; border-radius: 50%; background: var(--mark); }
 .prose hr { width: 3.6em; height: 0.45em; margin: 3em 0; border: 0; background: radial-gradient(circle, var(--mark) 0 0.2em, transparent 0.215em) 0 0 / 1.2em 100%; }
@@ -568,11 +572,15 @@ html:has(.contents:popover-open) { overflow: hidden; }
 .prose img { display: block; max-width: 100%; height: auto; margin: 2.25em 0; border-radius: 0.375rem; }
 .prose table { display: block; width: 100%; margin: 2em 0; overflow-x: auto; border-collapse: collapse; font: 400 1rem/1.5 var(--sans); font-variant-numeric: tabular-nums; }
 .prose :is(th, td) { padding: 0.625rem 1.5rem 0.625rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.prose :is(th, td):last-child { padding-right: 0; }
 .prose th { font-weight: 600; }
 
 /* ---------- Code ---------- */
 
 .prose code { padding: 0.12em 0.34em; border-radius: 0.3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background: var(--fill); font: 400 0.84em var(--mono); font-variant-ligatures: none; }
+/* Code set by indenting it, which has no language and no buttons. */
+.prose pre:not(.code pre) { margin: 2em 0; padding: 1.25rem; overflow-x: auto; border-radius: 0.5rem; background: var(--fill); font: 400 0.8125rem/1.7 var(--mono); }
+.prose pre:not(.code pre) code { padding: 0; background: none; font: inherit; }
 .code { --tab: 2; position: relative; margin: 2em calc(-1 * var(--gutter)); background: var(--fill); }
 .code::before { content: attr(data-lang); display: flex; align-items: center; height: 2.75rem; padding: 0 var(--gutter); color: var(--ink-2); font: 500 0.8125rem/1 var(--sans); }
 .code .highlight { margin: 0; }
