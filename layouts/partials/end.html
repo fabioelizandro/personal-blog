@@ -1,6 +1,6 @@
 {{- /*
-  How every page closes: on the ground of the other theme, which is the last
-  full stop grown until it is a place to stand. After a post, the posts either
+  How every page closes: in the last full stop, grown until it is a place to
+  stand. After a post, the posts either
   side of it come first. In: page, next (true to show them).
 */ -}}
 {{- $page := .page -}}
@@ -16,7 +16,7 @@
             {{ with .page }}
             <a href="{{ .RelPermalink }}" data-post="{{ .RelPermalink }}">
                 <small>{{ $label }}</small>
-                <span class="onward-title" style="view-transition-name:title-{{ .File.ContentBaseName }}">{{ .Title | markdownify }}</span>
+                <span class="onward-title" style="view-transition-name:title-{{ .File.ContentBaseName }}"><span class="title-link">{{ .Title | markdownify }}</span></span>
                 {{ partial "score/line.html" (dict "page" . "class" "is-thread") }}
             </a>
             {{ end }}

@@ -6,14 +6,14 @@
     <header class="opener">
         <h1 style="view-transition-name:title-{{ $slug }}">{{ .Title | markdownify }}{{ if not (findRE `[.?!…]$` .Title) }}<span class="stop" aria-hidden="true">.</span>{{ end }}</h1>
         {{ if $isPost }}
-        <p class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span>{{ if .Draft }} <span class="tag">Draft</span>{{ end }}</p>
+        <p class="meta"><a href="{{ "about/" | relURL }}" rel="author">{{ site.Title }}</a> <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span>{{ if .Draft }} <span class="tag">Draft</span>{{ end }}</p>
         {{ end }}
     </header>
     <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}" style="view-transition-name:score-{{ $slug }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true "travels" $slug) }}
     </nav>
     <button class="strip" type="button" popovertarget="contents" style="view-transition-name:score-{{ $slug }}">
-        <span class="strip-name">In this {{ cond $isPost "post" "page" }}</span>
+        <span class="strip-name"><span class="strip-text">In this {{ cond $isPost "post" "page" }}</span></span>
         {{ partial "score/line.html" (dict "page" . "class" "is-strip" "fit" true) }}
     </button>
     <nav class="contents" id="contents" popover aria-label="In this {{ cond $isPost "post" "page" }}">

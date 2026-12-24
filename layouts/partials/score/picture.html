@@ -2,60 +2,76 @@
   The picture that goes with a page when its link is shared: a title and a
   score, drawn at build time from the few parts in assets/social/.
 
-  In:  a dict with page (whose score to draw), title, and name (of the file).
+  In:  a dict with title, name (of the file), and rows, each { marks }. A
+       single row is set like a paragraph; several are set one under another.
   Out: an image, 1200 by 630.
 */ -}}
 {{- $dot := resources.Get "social/dot.png" -}}
 {{- $ring := resources.Get "social/ring.png" -}}
 {{- $block := $dot.Crop "80x80 Center" -}}
-{{- $left := 72.0 }}{{ $right := 1128.0 }}{{ $foot := 576.0 -}}
+{{- $left := 72.0 }}{{ $right := 1128.0 }}{{ $foot := 572.0 -}}
 
-{{- /* The title, broken into lines of about the same length. */ -}}
-{{- $long := gt (strings.RuneCount .title) 96 -}}
-{{- $most := cond $long 45 34 -}}
+{{- /* The title is broken as it is on the site, into lines of about the same
+       length and no wider than the title of a post. */ -}}
+{{- $long := gt (strings.RuneCount .title) 76 -}}
+{{- $most := cond $long 34 25 -}}
+{{- $body := cond $long 48 66 -}}
 {{- $even := div (strings.RuneCount .title) (math.Ceil (div (strings.RuneCount .title) (float $most))) -}}
 {{- $lines := slice }}{{ $line := "" -}}
 {{- range split .title " " -}}
   {{- $longer := strings.TrimSpace (print $line " " .) -}}
-  {{- if and $line (gt (strings.RuneCount $longer) $most) }}{{ $lines = $lines | append $line }}{{ $longer = . }}{{ end -}}
+  {{- $far := math.Abs (sub (strings.RuneCount $longer) $even) -}}
+  {{- if and $line (or (gt (strings.RuneCount $longer) $most) (lt (math.Abs (sub (strings.RuneCount $line) $even)) $far)) -}}
+    {{- $lines = $lines | append $line }}{{ $longer = . -}}
+  {{- end -}}
   {{- $line = $longer -}}
-  {{- if ge (strings.RuneCount $line) $even }}{{ $lines = $lines | append $line }}{{ $line = "" }}{{ end -}}
 {{- end -}}
 {{- with $line }}{{ $lines = $lines | append . }}{{ end -}}
-{{- $face := resources.Get "social/literata-display.ttf" -}}
-{{- $body := cond $long 50 66 -}}
+{{- $face := resources.Get "social/title.ttf" -}}
 {{- $filters := slice -}}
+{{- if ne .title site.Title }}{{ $filters = slice (images.Text site.Title (dict "color" "#564B79" "size" 27 "x" 168 "y" 77 "font" (resources.Get "social/label.ttf"))) }}{{ end -}}
+{{- $last := sub (len $lines) 1 -}}
 {{- range $i, $text := $lines -}}
-  {{- $filters = $filters | append (images.Text $text (dict "color" "#1D1438" "size" $body "x" 72 "y" (add 150 (mul $i $body 1.2 | int)) "font" $face)) -}}
+  {{- $y := add 146 (mul $i $body 1.05 | int) -}}
+  {{- /* The full stop is violet: the line is set with it, and set again over that without it. */ -}}
+  {{- if and (eq $i $last) (not (findRE `[.?!…]$` $text)) }}{{ $filters = $filters | append (images.Text (print $text ".") (dict "color" "#4A2CA3" "size" $body "x" 72 "y" $y "font" $face)) }}{{ end -}}
+  {{- $filters = $filters | append (images.Text $text (dict "color" "#1D1438" "size" $body "x" 72 "y" $y "font" $face)) -}}
 {{- end -}}
 
-{{- /* Its marks, set like a paragraph in the largest size that makes four lines. */ -}}
-{{- $marks := slice -}}
-{{- range partialCached "score/read.html" .page .page.RelPermalink }}{{ range .marks }}{{ $marks = $marks | append . }}{{ end }}{{ end -}}
-{{- $units := 0.01 }}{{ range $marks }}{{ $units = add $units .size 0.2 }}{{ end -}}
-{{- $em := math.Min 38 (div 3700 $units) -}}
-{{- $placed := slice }}{{ $x := $left }}{{ $row := 0 -}}
-{{- range $marks -}}
-  {{- $wide := math.Max 4 (mul .size $em) -}}
-  {{- if gt (add $x $wide) $right }}{{ $x = $left }}{{ $row = add $row 1 }}{{ end -}}
-  {{- $placed = $placed | append (merge . (dict "x" $x "row" $row "wide" $wide)) -}}
-  {{- $x = add $x $wide (mul $em 0.2) -}}
+{{- /* One row wraps like a paragraph, in the largest size that makes four lines.
+       Several are as large as lets the longest fit. */ -}}
+{{- $several := gt (len .rows) 1 -}}
+{{- $units := 1.0 }}{{ range .rows }}{{ $row := 0.0 }}{{ range .marks }}{{ $row = add $row .size 0.2 }}{{ end }}{{ $units = math.Max $units $row }}{{ end -}}
+{{- $em := cond $several (div (sub $right $left) $units) (math.Min 38 (div (cond (gt (len $lines) 2) 3000 3700) $units)) -}}
+{{- $step := cond $several (math.Max 30 (mul $em 3)) (mul $em 1.7) -}}
+{{- $placed := slice }}{{ $row := -1 -}}
+{{- range .rows -}}
+  {{- $x := $left }}{{ $row = add $row 1 -}}
+  {{- range .marks -}}
+    {{- $wide := math.Max 4 (mul .size $em) -}}
+    {{- if and (not $several) (gt (add $x $wide) $right) }}{{ $x = $left }}{{ $row = add $row 1 }}{{ end -}}
+    {{- $placed = $placed | append (merge . (dict "x" $x "row" $row "wide" $wide)) -}}
+    {{- $x = add $x $wide (mul $em 0.2) -}}
+  {{- end -}}
 {{- end -}}
 {{- range $placed -}}
-  {{- $middle := sub $foot (mul (sub $row .row) $em 1.7) -}}
+  {{- $middle := sub $foot (mul (sub $row .row) $step) -}}
   {{- $x := int .x }}{{ $wide := int (math.Round .wide) -}}
-  {{- if eq .kind "c" -}}
-    {{- $high := int (math.Round (mul $em 0.85)) }}{{ $top := int (sub $middle (div $high 2.0)) -}}
-    {{- $end := $dot.Resize (printf "%dx%d" $high $high) -}}
-    {{- $filters = $filters | append (images.Overlay $end $x $top) (images.Overlay $end (sub (add $x $wide) $high) $top) (images.Overlay ($block.Resize (printf "%dx%d" (math.Max 1 (sub $wide $high) | int) $high)) (add $x (div $high 2)) $top) -}}
-  {{- else if eq .kind "g" -}}
-    {{- $high := int (mul $wide 0.78) -}}
-    {{- $filters = $filters | append (images.Overlay ($block.Resize (printf "%dx%d" $wide $high)) $x (int (sub $middle (div $high 2.0)))) -}}
+  {{- if in (slice "c" "g") .kind -}}
+    {{- /* A bar or a square: a dot in each corner, and two blocks between them. */ -}}
+    {{- $high := int (math.Round (cond (eq .kind "c") (mul $em 0.85) (mul .wide 0.78))) -}}
+    {{- $round := int (cond (eq .kind "c") $high (math.Max 4 (mul $em 0.48))) -}}
+    {{- $top := int (sub $middle (div $high 2.0)) -}}
+    {{- $corner := $dot.Resize (printf "%dx%d" $round $round) -}}
+    {{- range $cx := slice $x (sub (add $x $wide) $round) }}{{ range $cy := slice $top (sub (add $top $high) $round) }}{{ $filters = $filters | append (images.Overlay $corner $cx $cy) }}{{ end }}{{ end -}}
+    {{- $in := int (div $round 2) -}}
+    {{- with sub $wide $round }}{{ if gt . 0 }}{{ $filters = $filters | append (images.Overlay ($block.Resize (printf "%dx%d" . $high)) (add $x $in) $top) }}{{ end }}{{ end -}}
+    {{- with sub $high $round }}{{ if gt . 0 }}{{ $filters = $filters | append (images.Overlay ($block.Resize (printf "%dx%d" $wide .)) $x (add $top $in)) }}{{ end }}{{ end -}}
   {{- else -}}
     {{- /* As on the page, short sentences are laid on thinner than long ones. */ -}}
     {{- $ink := math.Min 1 (add 0.34 (mul .size 0.45)) -}}
     {{- $mark := (cond (eq .kind "q") $ring $dot).Resize (printf "%dx%d" $wide $wide) | images.Filter (images.Opacity $ink) -}}
-    {{- $filters = $filters | append (images.Overlay $mark $x (int (sub $middle (div $wide 2.0)))) -}}
+    {{- $filters = $filters | append (images.Overlay $mark $x (int (math.Round (sub $middle (div $wide 2.0))))) -}}
   {{- end -}}
 {{- end -}}
 {{- return resources.Copy (printf "social/%s.png" .name) ((resources.Get "social/ground.png") | images.Filter $filters) -}}

@@ -1,20 +1,18 @@
 {{- /*
-  A post in a list: when, what, and its score.
-  In: page, lead (true for the newest post on the home page, which is opened
-  up: larger, and with its score set out section by section), level (heading).
+  A post on the home page: when, what, and its score. In: page, and lead, true
+  for the newest post, which is opened up: larger, and with its score set out
+  section by section.
 */ -}}
 {{- $p := .page -}}
 {{- $slug := $p.File.ContentBaseName -}}
 <li class="entry{{ if .lead }} is-lead{{ end }}" data-post="{{ $p.RelPermalink }}">
-    <div class="entry-text">
-        <h2 class="entry-title" style="view-transition-name:title-{{ $slug }}"><a href="{{ $p.RelPermalink }}">{{ $p.Title | markdownify }}</a></h2>
-        <p class="meta"><time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "2 January 2006" }}</time> <span>{{ $p.ReadingTime }} min read</span>{{ if $p.Draft }} <span class="tag">Draft</span>{{ end }}</p>
-        {{ with $p.Description }}<p class="entry-desc">{{ . | markdownify }}</p>{{ end }}
-        <p class="resume" hidden><a href="{{ $p.RelPermalink }}">Continue from <span></span></a></p>
-    </div>
+    <h2 class="entry-title" style="view-transition-name:title-{{ $slug }}"><a class="title-link" href="{{ $p.RelPermalink }}">{{ $p.Title | markdownify }}</a></h2>
+    <p class="meta"><time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "2 January 2006" }}</time> <span>{{ $p.ReadingTime }} min read</span>{{ if $p.Draft }} <span class="tag">Draft</span>{{ end }}</p>
+    {{ with $p.Description }}<p class="entry-desc">{{ . | markdownify }}</p>{{ end }}
+    <p class="resume" hidden><a href="{{ $p.RelPermalink }}">Continue from <span></span></a></p>
+    {{ if .lead }}<p class="hint">Every dot is a sentence. Pick one to read it.</p>{{ end }}
     <div class="entry-score"{{ if not .lead }} style="view-transition-name:score-{{ $slug }}"{{ end }}>
         {{ if .lead }}{{ partial "score/score.html" (dict "page" $p "class" "is-poster" "travels" $slug) }}
-        <p class="hint">Every dot is a sentence. Pick one to read it.</p>
         {{ else }}{{ partial "score/line.html" (dict "page" $p "class" "is-passage") }}{{ end }}
     </div>
 </li>

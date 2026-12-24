@@ -1,18 +1,22 @@
 {{- /*
   Says which picture stands for a page when it is shared. The Open Graph,
   Twitter card and schema partials all ask here. A page that names its own
-  images keeps them; every other page gets a picture of its score, and the home
-  page and the lists show the newest post's under the site's name.
+  images keeps them; every other page gets a picture of its score. The home page
+  and the lists get the newest posts, one row each.
 */ -}}
 {{- $found := slice -}}
 {{- with .Params.images -}}
   {{- range . }}{{ $found = $found | append (dict "RelPermalink" (relURL .) "Permalink" (absURL .)) }}{{ end -}}
 {{- else -}}
-  {{- $card := dict "page" . "title" .Title "name" (path.Base .RelPermalink) -}}
+  {{- $title := .Title }}{{ $name := path.Base .RelPermalink }}{{ $pages := slice . -}}
   {{- if not .IsPage -}}
-    {{- $newest := index (where site.RegularPages "Section" "posts") 0 -}}
-    {{- $card = dict "page" (or $newest .) "title" site.Title "name" "home" -}}
+    {{- $title = site.Title }}{{ $name = "home" }}{{ $pages = first 6 (where site.RegularPages "Type" "posts") -}}
   {{- end -}}
-  {{- with partialCached "score/picture.html" $card $card.name }}{{ $found = $found | append (dict "Image" . "RelPermalink" .RelPermalink "Permalink" .Permalink) }}{{ end -}}
+  {{- $rows := slice -}}
+  {{- range $pages -}}
+    {{- $row := slice }}{{ range partialCached "score/read.html" . .RelPermalink }}{{ range .marks }}{{ $row = $row | append . }}{{ end }}{{ end -}}
+    {{- $rows = $rows | append (dict "marks" $row) -}}
+  {{- end -}}
+  {{- with partialCached "score/picture.html" (dict "title" $title "name" $name "rows" $rows) $name }}{{ $found = $found | append (dict "Image" . "RelPermalink" .RelPermalink "Permalink" .Permalink) }}{{ end -}}
 {{- end -}}
 {{- return $found -}}

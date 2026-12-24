@@ -1,13 +1,20 @@
 {{- /*
   A page's score as a list of its sections, each with its marks. The section
   names are links; the marks are for the eye and the pointer only.
+  It says how long its longest row is, in ems, so that CSS can make it fit.
   In: page, class, here (true when the score sits on the page it is of), and
   travels (a name, when its rows move to and from another page one by one).
 */ -}}
 {{- $base := cond .here "" .page.RelPermalink -}}
-<ol class="score {{ .class }}" data-score="{{ .page.RelPermalink }}">
+{{- $sections := partialCached "score/read.html" .page .page.RelPermalink -}}
+{{- $longest := 1.0 -}}
+{{- range $sections }}
+  {{- $row := 0.0 }}{{ range .marks }}{{ $row = add $row .size (cond .last 0.5 0.18) }}{{ end -}}
+  {{- $longest = math.Max $longest $row -}}
+{{- end -}}
+<ol class="score {{ .class }}" data-score="{{ .page.RelPermalink }}" style="--longest:{{ printf "%.1f" (add $longest 0.2) }}">
   {{- $travels := .travels }}
-  {{- range $i, $_ := partialCached "score/read.html" .page .page.RelPermalink }}
+  {{- range $i, $_ := $sections }}
   <li class="stave">
     <a class="stave-name" href="{{ $base }}#{{ .id | default "opening" }}">{{ .title | default "Opening" }}</a>
     <span class="marks" aria-hidden="true"{{ with $travels }} style="view-transition-name:row-{{ . }}-{{ $i }}"{{ end }}>{{ partial "score/marks.html" .marks }}</span>

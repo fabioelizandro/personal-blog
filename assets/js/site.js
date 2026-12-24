@@ -131,23 +131,24 @@
     const scores = all('.score, .score-line', piece).map((score) => all('.marks i', score)).filter((dots) => dots.length === marks.length);
     const staves = all('.score', piece).map((score) => all('.stave', score));
     const strip = one('.strip');
-    const stripName = one('.strip-name');
+    const stripName = one('.strip-text');
     const contents = one('.contents');
     const rail = one('.rail');
     const stripWord = stripName?.textContent;
     let ends = [];
+    let begins = [];
     let at = -1;
     let section = -1;
     let queued = false;
 
-    // Which section each mark is in, taken from the score itself.
-    const sectionOf = (staves[0] || []).flatMap((stave, i) => all('.marks i', stave).map(() => i));
+    // The first mark of each section, taken from the score itself.
+    let counted = 0;
+    const firsts = (staves[0] || []).map((stave) => { const first = counted; counted += all('.marks i', stave).length; return first; });
 
     const measure = () => {
-      ends = marks.map((mark) => {
-        const boxes = rangeOf(mark).getClientRects();
-        return boxes.length ? boxes[boxes.length - 1].bottom + scrollY : 0;
-      });
+      const boxes = marks.map((mark) => [...rangeOf(mark).getClientRects()]);
+      begins = boxes.map((of) => (of.length ? of[0].top + scrollY : 0));
+      ends = boxes.map((of) => (of.length ? of.at(-1).bottom + scrollY : 0));
       follow();
     };
     const follow = () => {
@@ -156,12 +157,27 @@
       const left = root.scrollHeight - tall - scrollY;
       // The eye is a little above the middle of the window. It starts at the
       // top, and drops to the bottom as the page runs out.
-      let eye = 0.45 * Math.min(1, scrollY / (tall * 0.25));
-      if (left < tall * 0.4) eye += (1 - eye) * (1 - Math.max(0, left) / (tall * 0.4));
-      const line = scrollY + tall * eye;
+      const lineAt = (share) => {
+        let eye = share * Math.min(1, scrollY / (tall * 0.25));
+        if (left < tall * 0.4) eye += (1 - eye) * (1 - Math.max(0, left) / (tall * 0.4));
+        return scrollY + tall * eye;
+      };
+      const line = lineAt(0.45);
       let next = ends.findIndex((end) => end > line);
       if (next < 0) next = marks.length;
-      if (next === at) return;
+      // On a listing or a picture the reader's dot goes along as they do.
+      if (marks[next]?.element) {
+        const along = Math.max(0, Math.min(1, (line - begins[next]) / (ends[next] - begins[next])));
+        for (const dots of scores) dots[next].style.setProperty('--along', along.toFixed(3));
+      }
+      if (next !== at) show(next);
+      // The section is named from higher up, so that one gone to is the one named.
+      const top = lineAt(0.28);
+      let nowIn = 0;
+      firsts.forEach((first, i) => { if (begins[first] <= top) nowIn = i; });
+      if (nowIn !== section) name(nowIn);
+    };
+    const show = (next) => {
       const low = Math.min(at < 0 ? 0 : at, next);
       const high = Math.min(marks.length - 1, Math.max(at, next));
       for (const dots of scores) {
@@ -171,8 +187,8 @@
         }
       }
       at = next;
-      const nowIn = sectionOf[Math.min(at, sectionOf.length - 1)] ?? 0;
-      if (nowIn === section) return;
+    };
+    const name = (nowIn) => {
       section = nowIn;
       for (const list of staves) {
         list.forEach((stave, i) => {
@@ -180,8 +196,7 @@
           i === section ? one('a', stave).setAttribute('aria-current', 'location') : one('a', stave).removeAttribute('aria-current');
         });
       }
-      const name = staves[0]?.[section] && one('.stave-name', staves[0][section]).textContent;
-      if (stripName) stripName.textContent = section > 0 ? name : stripWord;
+      if (stripName) stripName.textContent = section > 0 ? one('.stave-name', staves[0][section]).textContent : stripWord;
       // A contents longer than the window keeps the current section in sight.
       const stave = staves[0]?.[section];
       if (rail && stave && rail.scrollHeight > rail.clientHeight) rail.scrollTo({ top: stave.offsetTop - rail.clientHeight / 3, behavior: still.matches ? 'auto' : 'smooth' });
@@ -199,7 +214,7 @@
       if (!mark) return;
       const range = rangeOf(mark);
       const top = range.getBoundingClientRect().top + scrollY - innerHeight * 0.32;
-      scrollTo({ top, behavior: quick || still.matches ? 'auto' : 'smooth' });
+      scrollTo({ top, behavior: quick || still.matches ? 'instant' : 'smooth' });
       if (!mark.element && CSS.highlights) {
         clearTimeout(litTimer);
         CSS.highlights.set('sentence', new Highlight(range));
@@ -222,7 +237,10 @@
       if (at < 0 || !scores.length) return;
       const kept = memory.get('fe-stops') || {};
       if (at >= marks.length - 3) delete kept[path];
-      else if (at >= 6) kept[path] = { at, in: section > 0 ? one('.stave-name', staves[0][section]).textContent : '' };
+      else if (at >= 6) {
+        const within = firsts.findLastIndex((first) => first <= at);
+        kept[path] = { at, in: within > 0 ? one('.stave-name', staves[0][within]).textContent : '' };
+      }
       memory.set('fe-stops', kept);
     };
     addEventListener('pagehide', keep);
@@ -243,6 +261,10 @@
     }
 
     if (contents) {
+      // It opens from the strip, wherever the strip is.
+      contents.addEventListener('beforetoggle', (e) => {
+        if (e.newState === 'open') contents.style.setProperty('--from', `${Math.max(0, strip.getBoundingClientRect().bottom)}px`);
+      });
       contents.addEventListener('toggle', (e) => strip?.setAttribute('aria-expanded', String(e.newState === 'open')));
       contents.addEventListener('click', (e) => { if (e.target.closest('a')) contents.hidePopover?.(); });
     }
@@ -270,6 +292,13 @@
   document.body.append(say);
   let picked = null;
 
+  // What is painted of a dot, which is less than its box.
+  const shape = (dot) => {
+    const box = dot.getBoundingClientRect();
+    const round = !/\b[cg]\b/.test(dot.className);
+    const width = round ? box.width - 2 : box.width;
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, width, height: round ? width : box.height };
+  };
   const drop = () => {
     if (!picked) return;
     for (const dot of picked.moved) { dot.style.scale = ''; dot.style.translate = ''; }
@@ -283,18 +312,17 @@
     const score = dot.closest('[data-score]');
     const dots = all('.marks i', score);
     const index = dots.indexOf(dot);
-    const box = dot.getBoundingClientRect();
+    const mark = shape(dot);
     // It swells, and the others on its line make room.
-    const grow = Math.max(1.35, Math.min(2.6, 16 / box.width));
-    const room = box.width * (grow - 1) / 2 + 2;
+    const grow = mark.width > 48 ? 1.12 : Math.max(1.35, Math.min(2.6, 16 / mark.width));
+    const room = mark.width * (grow - 1) / 2 + 2;
     const row = all('i', dot.parentElement);
     const here = row.indexOf(dot);
     const moved = [dot];
     dot.style.scale = still.matches ? '' : grow;
     if (!still.matches) {
       for (let i = Math.max(0, here - 7); i <= Math.min(row.length - 1, here + 7); i++) {
-        const near = row[i].getBoundingClientRect();
-        if (i === here || Math.abs(near.top + near.height / 2 - box.top - box.height / 2) > box.height + 8) continue;
+        if (i === here || Math.abs(shape(row[i]).y - mark.y) > 4) continue;
         row[i].style.translate = `${Math.sign(i - here) * room * Math.exp(-(Math.abs(i - here) - 1) / 2.6)}px 0`;
         moved.push(row[i]);
       }
@@ -313,15 +341,14 @@
         go.textContent = 'Read from here';
         say.append(go);
       }
-      const middle = box.left + box.width / 2;
       const width = say.offsetWidth;
       const height = say.offsetHeight;
-      const reach = box.height * (grow - 1) / 2 + 12;
-      const left = Math.max(16, Math.min(innerWidth - width - 16, middle - width / 2));
-      const above = box.top - reach - height > 8;
-      const top = above ? box.top - reach - height : box.bottom + reach;
+      const reach = mark.height * grow / 2 + 10;
+      const left = Math.max(16, Math.min(innerWidth - width - 16, mark.x - width / 2));
+      const above = mark.y - reach - height > 8;
+      const top = above ? mark.y - reach - height : mark.y + reach;
       say.style.translate = `${left}px ${top}px`;
-      say.style.setProperty('--ox', `${middle - left}px`);
+      say.style.setProperty('--ox', `${mark.x - left}px`);
       say.style.setProperty('--oy', above ? '100%' : '0%');
       say.classList.add('is-shown');
     });
@@ -332,7 +359,7 @@
     drop();
     if (address === path && goTo) {
       one('.contents')?.hidePopover?.();
-      history.replaceState(null, '', `#s${index + 1}`);
+      history.pushState(null, '', `#s${index + 1}`);
       goTo(index);
     } else {
       location.href = `${address}#s${index + 1}`;
@@ -343,16 +370,16 @@
   let hand = 'mouse';
   addEventListener('pointerdown', (e) => { hand = e.pointerType; }, { passive: true });
 
-  const TALKS = ':is(.is-poster, .is-passage, .is-contents)';
+  // In the contents that open on a phone a whole row is a link, dots and all.
+  const TALKS = ':is(.is-poster, .is-passage, .rail .is-contents)';
   const nearest = (e) => {
     const holder = e.target instanceof Element && e.target.closest(`${TALKS} .marks`);
     if (!holder) return null;
-    if (e.target.tagName === 'I') return e.target;
     let best = null;
     let least = 26;
     for (const dot of holder.children) {
-      const box = dot.getBoundingClientRect();
-      const away = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2) - box.width / 2;
+      const { x, y, width, height } = shape(dot);
+      const away = Math.hypot(Math.max(0, Math.abs(e.clientX - x) - (width - height) / 2), e.clientY - y) - height / 2;
       if (away < least) { least = away; best = dot; }
     }
     return best;
@@ -376,7 +403,7 @@
     follow();
   });
   addEventListener('scroll', drop, { passive: true });
-  document.addEventListener('pointerleave', drop);
+  document.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') drop(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
 
   // On the lists, the warm dot is left where the reader stopped.
@@ -424,6 +451,12 @@
     });
     tools.append(wrap, copy);
     box.append(tools);
+    // A wrapped line hangs from its own indent, so that it is not read as a new one.
+    all('.line', code).forEach((line) => {
+      const [, tabs, spaces] = /^(\t*)( *)/.exec(line.textContent);
+      line.style.setProperty('--tabs', tabs.length);
+      line.style.setProperty('--spaces', spaces.length);
+    });
     return { box, pre, wrap };
   });
   if (listings.length) {
