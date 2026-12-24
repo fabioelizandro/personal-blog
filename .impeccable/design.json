@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T22:22:50.000Z",
+  "generatedAt": "2026-12-24T22:38:26.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -631,11 +631,15 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Parts of a section."
+        "purpose": "Parts of a section, in the text cut."
       },
       "entry": {
         "displayName": "Entry",
-        "purpose": "The title of a post in the list on the home page, and at the foot of another post."
+        "purpose": "The title of a post in the list on the home page."
+      },
+      "row": {
+        "displayName": "Row",
+        "purpose": "The title of a post in an index, and at the foot of another post."
       },
       "hello": {
         "displayName": "Hello",
@@ -810,7 +814,7 @@
       },
       {
         "name": "The Same Lines Rule",
-        "body": "A post's title is always 11.5em wide, whatever its size, so it breaks into the same lines on the home page, on the post and at the foot of another post, and can travel between them.",
+        "body": "A title breaks where its sense does: at its colon first, then into even lines. It is always 15.6em wide, and the largest size is the one at which that fills the column, so a title breaks into the same lines on the home page, on the post and at the foot of another post, and can travel between them. A phone breaks each part again.",
         "section": "typography"
       },
       {
@@ -851,6 +855,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "004294b868c68add23f7984774c488889fd29402261918cdd5b3029a6370e2cb"
+    "digest": "7f0b7aaeb670ec0882b6ed89e1633e9f5011a773832cd6c715d8ffda1165cd2f"
   }
 }

@@ -777,7 +777,8 @@ html:has(.contents:popover-open) :is(.site-header, .opener, .prose, .end) { poin
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
   ::view-transition-old(root), ::view-transition-old(*):only-child { animation-duration: 0.12s; }
   ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: 0.06s; animation-fill-mode: both; }
-  :is(.carries, .gathering)::view-transition-new(root), :is(.carries, .gathering)::view-transition-new(*):only-child { animation-delay: 0.2s; }
+  .carries::view-transition-new(root), .carries::view-transition-new(*):only-child { animation-delay: 0.16s; }
+  .gathering::view-transition-new(root), .gathering::view-transition-new(*):only-child { animation-delay: 0.2s; }
   .no-header .site-header, .no-header .site-nav a.is-active span::after { view-transition-name: none; }
   ::view-transition-old(.title), ::view-transition-new(.title) { animation-duration: 0.12s; }
   ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.4s; }

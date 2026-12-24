@@ -46,7 +46,7 @@ colors:
 typography:
   display:
     fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
-    fontSize: "clamp(2.375rem, 1.55rem + 3.6vw, 4.5rem)"
+    fontSize: "clamp(2.375rem, calc(var(--column) / 15.6), 4rem)"
     fontWeight: 300
     lineHeight: 1.04
     letterSpacing: "-0.026em"
@@ -57,11 +57,17 @@ typography:
     lineHeight: 1.15
     letterSpacing: "-0.018em"
   title:
+    fontFamily: "Literata, 'Text Fallback', Georgia, 'Times New Roman', serif"
+    fontSize: "clamp(1.25rem, 1.18rem + 0.22vw, 1.375rem)"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.006em"
+  row:
     fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
-    fontSize: "clamp(1.375rem, 1.3rem + 0.35vw, 1.5625rem)"
+    fontSize: "clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem)"
     fontWeight: 300
-    lineHeight: 1.25
-    letterSpacing: "-0.012em"
+    lineHeight: 1.2
+    letterSpacing: "-0.014em"
   entry:
     fontFamily: "'Literata Display', 'Display Fallback', Georgia, 'Times New Roman', serif"
     fontSize: "clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem)"
@@ -205,7 +211,7 @@ Code is the one place with other hues: violet for keywords, green for strings, p
 
 Three families, self-hosted and cut down to the characters the site uses.
 
-- **Literata**, in two cuts. The display cut, weight 300 at its largest optical size, sets titles, headings and quotations. The text cut, 400 to 600 and italic, sets everything that is read, the opening line of the home page included.
+- **Literata**, in two cuts. The display cut, weight 300 at its largest optical size, sets titles, sections and quotations. The text cut, 400 to 600 and italic, sets everything that is read, the opening line of the home page included, and at 600 the parts of a section, which have to be found by someone skimming.
 - **Hanken Grotesk** for what the site says about the writing: navigation, the author and the date, section names, buttons.
 - **JetBrains Mono** for code, without ligatures.
 
@@ -213,7 +219,7 @@ Three local fallbacks, "Display Fallback", "Text Fallback" and "Sans Fallback", 
 
 **The Full Stop Rule.** The title of a page ends in a full stop in the mark's violet. A title that leads somewhere has none until it is pointed at: then it takes the accent and its full stop, as it will stand on the page it leads to. Nothing is underlined at that size.
 
-**The Same Lines Rule.** A post's title is always 11.5em wide, whatever its size, so it breaks into the same lines on the home page, on the post and at the foot of another post, and can travel between them.
+**The Same Lines Rule.** A title breaks where its sense does: at its colon first, then into even lines. It is always 15.6em wide, and the largest size is the one at which that fills the column, so a title breaks into the same lines on the home page, on the post and at the foot of another post, and can travel between them. A phone breaks each part again.
 
 **The Measure Rule.** Text runs no wider than 42rem, about 70 characters.
 
@@ -264,7 +270,7 @@ Point at a dot, or touch it, and it swells, its neighbours make room, and it say
 
 ### Navigation
 
-The monogram at the left; Writing, About and the theme switch at the right. The reader's dot sits under the current page and travels when it changes. The theme switch is a full stop that grows from the button until it is the page. A choice is remembered; choosing what the system already asks for forgets it.
+The monogram at the left; Writing, About and the theme switch at the right. The reader's dot sits under the current page and travels when it changes. On a post and on About the reader is in the text, so the yellow dot is there and the header has a violet one. The theme switch is a full stop that grows from the button until it is the page. A choice is remembered; choosing what the system already asks for forgets it.
 
 ### Contents
 
