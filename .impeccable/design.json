@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T21:06:46.000Z",
+  "generatedAt": "2026-12-24T21:45:29.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -671,12 +671,17 @@
       },
       {
         "name": "turn",
-        "value": "0.72s cubic-bezier(0.65, 0, 0.2, 1)",
+        "value": "0.68s cubic-bezier(0.4, 0, 0.1, 1)",
         "purpose": "The circle that turns the theme."
       },
       {
+        "name": "gather",
+        "value": "0.48s cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "The ground at the foot of a page going to the full stop of the next title."
+      },
+      {
         "name": "travel",
-        "value": "0.55s",
+        "value": "0.45s",
         "purpose": "A title or a row of the score going to its place on the next page."
       },
       {
@@ -688,6 +693,11 @@
         "name": "swell",
         "value": "0.35s",
         "purpose": "A dot under a hand, and its neighbours making room."
+      },
+      {
+        "name": "write",
+        "value": "0.32s, 16ms a dot and 60ms a row",
+        "purpose": "The score on the home page, once."
       }
     ],
     "breakpoints": [
@@ -774,7 +784,7 @@
       "One mark, the full stop, drawn at many sizes. It always stands for something that can be named.",
       "Violet on lavender by day, lavender on violet by night, and one warm yellow dot that is the reader.",
       "Light, large serif titles closed by a full stop, always broken into the same lines wherever they appear.",
-      "One gesture: a full stop that grows. It answers a hand, turns the theme and closes the page.",
+      "One gesture: a full stop that grows, and gathers again. It answers a hand, turns the theme, closes the page and opens the next.",
       "Nothing in the text moves while it is being read."
     ],
     "rules": [
@@ -814,8 +824,13 @@
         "section": "layout"
       },
       {
+        "name": "The One Line Rule",
+        "body": "The reader is where their eye is: a third of the way down the window. That one line decides the dot, the section named and the place remembered, so they never disagree.",
+        "section": "motion"
+      },
+      {
         "name": "The In Sight Rule",
-        "body": "Between pages only what is on the screen travels. A press made while things move is never lost: it ends the motion and does what it asked.",
+        "body": "Between pages only what is on the screen travels, and nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.",
         "section": "motion"
       }
     ],
@@ -836,6 +851,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "1432ace4f63263a4d2c57b2fa560387817f0298616f794dcc2241f956df4ecf5"
+    "digest": "bfa607f2847d6c8c77cce08c0f5e2db1f68b8bea0a324e98b9030568b9ab56d5"
   }
 }

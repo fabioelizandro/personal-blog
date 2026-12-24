@@ -178,7 +178,7 @@ Around it everything is quiet. One ground carries the page from edge to edge, wi
 - One mark, the full stop, drawn at many sizes. It always stands for something that can be named.
 - Violet on lavender by day, lavender on violet by night, and one warm yellow dot that is the reader.
 - Light, large serif titles closed by a full stop, always broken into the same lines wherever they appear.
-- One gesture: a full stop that grows. It answers a hand, turns the theme and closes the page.
+- One gesture: a full stop that grows, and gathers again. It answers a hand, turns the theme, closes the page and opens the next.
 - Nothing in the text moves while it is being read.
 
 ## Colors
@@ -224,12 +224,12 @@ A page is up to 88rem wide with a gutter of 5vw.
 
 **The Two Lines Rule.** Every page hangs from the same two lines. At the page edge is a margin for what is said about the writing: the monogram, the date, the names of sections, the year. A gap away is the line all writing hangs from: titles, text, listings, the next post. They hold at 64rem and wider; a narrower window has one line, and what was in the margin stands above what it belongs to. Everything is set from the left.
 
-- **Home**: one sentence saying who writes here and about what; the newest post with its title, its opening and its score at poster size, one row to a section, the names in the margin; then every other post with its score as a passage.
+- **Home**: one sentence saying who writes here and about what; the newest post with its title, its opening and its score at poster size, one row to a section, the names in the margin; then every other post with its score as a passage. On a phone the newest post is a passage too, only larger, so that the next post is near.
 - **Post**: the author and the date in the margin beside the title, then the contents beside the text, where they stay in sight. In a narrow window the score is one line under the title that stays at the top and opens the contents.
 - **Index**: posts year by year, with the year in the margin and each score as one line, so lengths can be compared at a glance. A whole entry is the link.
 - **End**: every page closes in the last full stop, grown into the ground the next post stands on, with the posts on either side in it.
 
-There are two breakpoints: 46rem (a listing gets corners and a larger size) and 64rem (the margin).
+There are two breakpoints: 46rem (the poster, and a listing with corners and a larger size) and 64rem (the margin).
 
 Space marks what belongs together. Sections of a post are set apart by about four times the space between its paragraphs. A rule is drawn only between entries in a list.
 
@@ -250,14 +250,14 @@ One mark for each sentence, in reading order, sized by its number of words, in r
 - **Poster**: the newest post on the home page, with section names in the margin.
 - **Passage**: other posts on the home page, wrapped like a paragraph.
 - **Thread**: one small line in an index or at the end of a page.
-- **Contents**: beside a post, section by section.
+- **Contents**: beside a post, section by section, at up to 0.5625rem. The longest row sets the size, and may run out into the gap.
 - **Strip**: on one line across a phone. A short piece stops short; its dots are never larger than 0.625rem.
 
 At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read.
 
-A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line.
+A dot is a circle of its exact size painted in a larger box, so it is round at any size and its row keeps one centre line. It is never smaller than 3px across, except in the strip.
 
-Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
+Point at a dot, or touch it, and it swells, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The sentence keeps clear of the name of its section. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
 
 ### Navigation
 
@@ -265,9 +265,11 @@ The monogram at the left; Writing, About and the theme switch at the right. The 
 
 ### Contents
 
-Section names, each a link, with its row of the score. In the margin they stay in sight; on a phone they open under the strip, a whole row is the link, and the same press closes them. The current section is set in ink.
+Section names, each a link, with its row of the score. In the margin they stay in sight; on a phone they open under the strip, which goes to the top of the window first when there is no room for them below, a whole row is the link, and the same press closes them. The current section is set in ink.
 
-A heading in the text is a link to itself: pressing it copies the address of that section.
+**The One Line Rule.** The reader is where their eye is: a third of the way down the window. That one line decides the dot, the section named and the place remembered, so they never disagree.
+
+A heading in the text is a link to itself. Reached for, it says "Copy link", and pressing it does.
 
 ### Code
 
@@ -283,30 +285,32 @@ A reader who left a post half read finds their yellow dot on every score of it, 
 
 ### The end
 
-The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, each with its score, then the monogram, which leads home, the year, and four links: all writing, two profiles and the feed.
+The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, each with its reading time and its score, then the monogram, which leads home, the year, and four links: all posts, two profiles and the feed.
 
 ### Things to find
 
-The monogram's full stop can be picked up and thrown: with a pointer from the header, on a touch screen with a flick from the foot of the page. Typing "zen" sends everything but the writing away. Neither is announced on the page.
+The monogram's full stop can be picked up and thrown: with a pointer from the header, on a touch screen with a flick from the foot of the page. Typing "zen" sends everything but the writing away and leaves one full stop in the corner, which brings it all back. Neither is announced on the page.
 
 ### Share pictures
 
-Each page has a 1200 by 630 picture for link previews: the monogram, the title and the score, drawn by Hugo from the parts in `assets/social/`.
+Each page has a 1200 by 630 picture for link previews: the monogram, the title and the score, as large as the room the title leaves, drawn by Hugo from the parts in `assets/social/`. The home page and the lists share one, with the opening line of the site and a row for each of the newest posts, running off the edge.
 
 ### Motion
 
 | What | How | Why |
 |---|---|---|
 | A dot under a hand | swells to about 16px, neighbours move aside, 0.35s | says which sentence is being asked |
-| Between pages | the old text leaves in 0.12s, title and score travel to their new places in 0.55s, the new text arrives behind them | shows where the thing pressed went |
-| Theme | a circle grows from the switch, 0.72s | shows what changed, and from where |
+| Between pages | the old text leaves in 0.12s, title and score travel to their new places in 0.45s, the new text arrives behind them | shows where the thing pressed went |
+| Leaving from the end | the ground gathers into the full stop of the next title, 0.48s | the end of one piece is the start of the next |
+| Theme | a circle grows from the switch, 0.68s; pressed again, it turns back where it is | shows what changed, and from where |
 | Title's full stop | lands once, 0.7s | the page has arrived |
-| Home score | drawn left to right, once, under 1.3s | says it is read like a line |
+| Home score | written dot by dot, once, in about a second | says it is read like a line |
+| A sentence gone to | lit for 4s, then goes out over 0.8s | says which one it is |
 | End | grows with the scroll | says the text has ended |
 | Score beside a text | one dot fills at a time | says how far along the reader is |
 | Page not found | the full stop rolls off its title, once, 1.9s | says what happened |
 
-**The In Sight Rule.** Between pages only what is on the screen travels. A press made while things move is never lost: it ends the motion and does what it asked.
+**The In Sight Rule.** Between pages only what is on the screen travels, and nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.
 
 Eased state changes use `cubic-bezier(0.16, 1, 0.3, 1)`. Under `prefers-reduced-motion` all of it is still, and every page is complete without it.
 
