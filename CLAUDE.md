@@ -24,17 +24,20 @@ This is a Hugo static site blog, hosted on GitHub Pages with the custom domain `
 
 ### Key Structure
 - **Content**: All posts are in `content/posts/` as Markdown files with frontmatter
-- **Layouts**: `layouts/` holds every template: `_default/baseof.html`, `_default/single.html` (posts and About), `_default/list.html`, `index.html` (home), `404.html`, and partials (`header`, `footer`, `head`, `mark`, `post-list`)
-- **Styles and scripts**: `assets/css/site.css` and `assets/js/site.js`, minified and fingerprinted by Hugo Pipes in `head.html` and `baseof.html`. There is no other build step
+- **Layouts**: `layouts/` holds every template: `_default/baseof.html`, `_default/single.html` (posts and About), `_default/list.html` (the index of posts), `_default/terms.html` (tags and categories), `index.html` (home), `404.html`, and partials (`header`, `head`, `mark`, `entry` for a post on the home page, `by-year` for posts as an index, `end` for the foot of every page)
+- **The score**: `layouts/partials/score/` draws a post as its sentences. `read.html` reads the page into marks, `score.html` and `line.html` set them, `picture.html` draws the share picture. `assets/js/site.js` cuts the rendered text into the same sentences by the same rule: change the rule in both places
+- **Styles and scripts**: `assets/css/site.css` is inlined by `head.html`; `assets/js/theme.js` (inline, before first paint), `site.js`, and `play.js` (the full-stop game, fetched when needed) are minified and fingerprinted by Hugo Pipes. There is no other build step
+- **Share pictures**: `layouts/partials/_funcs/get-page-images.html` gives every page a picture for link previews, drawn at build time from the parts in `assets/social/`. A post with `images` in its front matter uses those instead
 - **Static files**: self-hosted fonts in `static/fonts/`, the favicon and touch icon, and post images in `static/images/`
-- **Theme**: PaperMod as a git submodule in `themes/PaperMod/`
-- **Configuration**: Hugo settings in `hugo.toml` (site description, home intro, social links, menu, syntax highlighting with CSS classes)
+- **Theme**: PaperMod as a git submodule in `themes/PaperMod/`. A template missing from `layouts/` falls back to PaperMod's, which does not fit this site, so add ours when a new kind of page appears
+- **Configuration**: Hugo settings in `hugo.toml` (site description, which is also the opening line of the home page, social links, menu, syntax highlighting with CSS classes)
 
 ### Design
 - `PRODUCT.md` records who the site is for and what it must be. `DESIGN.md` records the visual system: read both before changing anything visual
-- One theme: a white sheet on a light lavender ground, tones of violet only, no dark mode
-- The monogram (`layouts/partials/mark.html`, lowercase "fe" and a lavender full stop) is also the favicon; if the drawing changes, update `static/favicon.svg` and `static/apple-touch-icon.png` with it
-- Body text and code must keep a contrast of 7:1 or better
+- Two themes from one set of tokens in `site.css` (`light-dark()`), on a lavender ground with no cards or sheets. Yellow is only ever the reader's dot
+- The monogram (`layouts/partials/mark.html`, lowercase "fe" and a full stop) is also the favicon; if the drawing changes, update `static/favicon.svg`, `static/apple-touch-icon.png` and `assets/social/ground.png` with it
+- Body text and code must keep a contrast of 7:1 or better in both themes
+- Motion must say something, and must have a still version under `prefers-reduced-motion`
 - Design work uses the Impeccable plugin (`/impeccable:impeccable`); its project config and briefs live in `.impeccable/`
 
 ### Content Workflow
