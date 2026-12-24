@@ -2,14 +2,15 @@
   The picture that goes with a page when its link is shared: a title and a
   score, drawn at build time from the few parts in assets/social/.
 
-  In:  a dict with title, name (of the file), and rows, each { marks }. A
-       single row is set like a paragraph; several are set one under another.
+  In:  a dict with title, name (of the file), by (the author, when the title
+       does not say it), and rows, each { marks }. A single row is set like a
+       paragraph; several are set one under another and run off the edge.
   Out: an image, 1200 by 630.
 */ -}}
 {{- $dot := resources.Get "social/dot.png" -}}
 {{- $ring := resources.Get "social/ring.png" -}}
 {{- $block := $dot.Crop "80x80 Center" -}}
-{{- $left := 72.0 }}{{ $right := 1128.0 }}{{ $foot := 572.0 -}}
+{{- $left := 72.0 }}{{ $right := 1128.0 }}{{ $foot := 570.0 -}}
 
 {{- /* The title is broken as it is on the site, into lines of about the same
        length and no wider than the title of a post. */ -}}
@@ -29,7 +30,7 @@
 {{- with $line }}{{ $lines = $lines | append . }}{{ end -}}
 {{- $face := resources.Get "social/title.ttf" -}}
 {{- $filters := slice -}}
-{{- if ne .title site.Title }}{{ $filters = slice (images.Text site.Title (dict "color" "#564B79" "size" 27 "x" 168 "y" 77 "font" (resources.Get "social/label.ttf"))) }}{{ end -}}
+{{- with .by }}{{ $filters = slice (images.Text . (dict "color" "#564B79" "size" 27 "x" 168 "y" 83 "font" (resources.Get "social/label.ttf"))) }}{{ end -}}
 {{- $last := sub (len $lines) 1 -}}
 {{- range $i, $text := $lines -}}
   {{- $y := add 146 (mul $i $body 1.05 | int) -}}
@@ -38,19 +39,21 @@
   {{- $filters = $filters | append (images.Text $text (dict "color" "#1D1438" "size" $body "x" 72 "y" $y "font" $face)) -}}
 {{- end -}}
 
-{{- /* One row wraps like a paragraph, in the largest size that makes four lines.
-       Several are as large as lets the longest fit. */ -}}
+{{- /* The score fills what the title leaves. One row wraps like a paragraph;
+       several share the height and are as large as that lets them be. */ -}}
 {{- $several := gt (len .rows) 1 -}}
-{{- $units := 1.0 }}{{ range .rows }}{{ $row := 0.0 }}{{ range .marks }}{{ $row = add $row .size 0.2 }}{{ end }}{{ $units = math.Max $units $row }}{{ end -}}
-{{- $em := cond $several (div (sub $right $left) $units) (math.Min 38 (div (cond (gt (len $lines) 2) 3000 3700) $units)) -}}
-{{- $step := cond $several (math.Max 30 (mul $em 3)) (mul $em 1.7) -}}
+{{- $height := sub $foot (add 206 (mul (len $lines) $body 1.05)) -}}
+{{- $units := 0.0 }}{{ range (index .rows 0).marks }}{{ $units = add $units .size 0.2 }}{{ end -}}
+{{- $em := cond $several (math.Min 34 (div $height (mul 1.7 (len .rows)))) (math.Min 60 (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
+{{- $step := mul $em 1.7 -}}
+{{- $foot = sub $foot (div $em 2) -}}
 {{- $placed := slice }}{{ $row := -1 -}}
 {{- range .rows -}}
   {{- $x := $left }}{{ $row = add $row 1 -}}
   {{- range .marks -}}
     {{- $wide := math.Max 4 (mul .size $em) -}}
     {{- if and (not $several) (gt (add $x $wide) $right) }}{{ $x = $left }}{{ $row = add $row 1 }}{{ end -}}
-    {{- $placed = $placed | append (merge . (dict "x" $x "row" $row "wide" $wide)) -}}
+    {{- if lt $x 1200 }}{{ $placed = $placed | append (merge . (dict "x" $x "row" $row "wide" $wide)) }}{{ end -}}
     {{- $x = add $x $wide (mul $em 0.2) -}}
   {{- end -}}
 {{- end -}}

@@ -163,14 +163,11 @@
       queued = false;
       const tall = innerHeight;
       const left = root.scrollHeight - tall - scrollY;
-      // The eye is a little above the middle of the window. It starts at the
-      // top, and drops to the bottom as the page runs out.
-      const lineAt = (share) => {
-        let eye = share * Math.min(1, scrollY / (tall * 0.25));
-        if (left < tall * 0.4) eye += (1 - eye) * (1 - Math.max(0, left) / (tall * 0.4));
-        return scrollY + tall * eye;
-      };
-      const line = lineAt(0.45);
+      // The eye is a third of the way down the window. It starts at the top,
+      // and drops to the bottom as the page runs out.
+      let eye = 0.36 * Math.min(1, scrollY / (tall * 0.25));
+      if (left < tall * 0.4) eye += (1 - eye) * (1 - Math.max(0, left) / (tall * 0.4));
+      const line = scrollY + tall * eye;
       let next = ends.findIndex((end) => end > line);
       if (next < 0) next = marks.length;
       // Whoever has just asked for a place is there, until they move on.
@@ -182,11 +179,7 @@
         for (const dots of scores) dots[next].style.setProperty('--along', along.toFixed(3));
       }
       if (next !== at) show(next);
-      // The section is named from higher up, so that one gone to is the one named.
-      const top = lineAt(0.28);
-      let nowIn = 0;
-      firsts.forEach((first, i) => { if (begins[first] <= top) nowIn = i; });
-      if (held) nowIn = firsts.findLastIndex((first) => first <= held.mark);
+      const nowIn = Math.max(0, firsts.findLastIndex((first) => first <= next));
       if (nowIn !== section) name(nowIn);
     };
     const hold = (mark) => {
@@ -353,9 +346,13 @@
     const y = box.top + box.height / 2;
     const width = say.offsetWidth;
     const height = say.offsetHeight;
-    const left = Math.max(16, Math.min(innerWidth - width - 16, x - width / 2));
-    const above = y - reach - height > 8;
-    say.style.translate = `${left}px ${above ? y - reach - height : y + reach}px`;
+    const edge = Math.max(16, one('.brand').getBoundingClientRect().left);
+    const left = Math.max(edge, Math.min(root.clientWidth - width - edge, x - width / 2));
+    // Where the name of the section is just above the dot, it stays in sight.
+    const name = one('.stave-name', dot.closest('.stave') || say)?.getBoundingClientRect();
+    const top = name && name.bottom < y && y - reach - name.top < 48 && left < name.right ? name.top - 4 : y - reach;
+    const above = top - height > 8;
+    say.style.translate = `${left}px ${above ? top - height : y + reach}px`;
     say.style.setProperty('--ox', `${x - left}px`);
     say.style.setProperty('--oy', above ? '100%' : '0%');
   };
@@ -440,7 +437,7 @@
     else if (picked && e.pointerType !== 'touch') {
       // The words can be reached for and stay while the pointer is on them.
       clearTimeout(leaving);
-      if (!say.contains(e.target)) leaving = setTimeout(drop, 140);
+      if (!say.contains(e.target)) leaving = setTimeout(drop, 220);
     }
   }, { passive: true });
   document.addEventListener('pointerover', (e) => {
