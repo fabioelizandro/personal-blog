@@ -1,0 +1,18 @@
+{{- /*
+  Says which picture stands for a page when it is shared. The Open Graph,
+  Twitter card and schema partials all ask here. A page that names its own
+  images keeps them; every other page gets a picture of its score, and the home
+  page and the lists show the newest post's under the site's name.
+*/ -}}
+{{- $found := slice -}}
+{{- with .Params.images -}}
+  {{- range . }}{{ $found = $found | append (dict "RelPermalink" (relURL .) "Permalink" (absURL .)) }}{{ end -}}
+{{- else -}}
+  {{- $card := dict "page" . "title" .Title "name" (path.Base .RelPermalink) -}}
+  {{- if not .IsPage -}}
+    {{- $newest := index (where site.RegularPages "Section" "posts") 0 -}}
+    {{- $card = dict "page" (or $newest .) "title" site.Title "name" "home" -}}
+  {{- end -}}
+  {{- with partialCached "score/picture.html" $card $card.name }}{{ $found = $found | append (dict "Image" . "RelPermalink" .RelPermalink "Permalink" .Permalink) }}{{ end -}}
+{{- end -}}
+{{- return $found -}}

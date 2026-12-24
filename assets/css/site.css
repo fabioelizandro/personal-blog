@@ -31,10 +31,10 @@
   --loose: #8B74DC;
 
   --code-key: #4A2CA3;
-  --code-string: #17573A;
-  --code-value: #8A1F62;
+  --code-string: #155236;
+  --code-value: #841D5E;
   --code-type: #134E7C;
-  --code-comment: #5A5077;
+  --code-comment: #4C4269;
 
   --display: "Literata Display", "Display Fallback", Georgia, "Times New Roman", serif;
   --serif: "Literata", "Text Fallback", Georgia, "Times New Roman", serif;
@@ -69,10 +69,10 @@
     --select: light-dark(#D5C9F5, #4B3C82);
 
     --code-key: light-dark(#4A2CA3, #C6B6FA);
-    --code-string: light-dark(#17573A, #9BD6B4);
-    --code-value: light-dark(#8A1F62, #F2AED2);
+    --code-string: light-dark(#155236, #9BD6B4);
+    --code-value: light-dark(#841D5E, #F2AED2);
     --code-type: light-dark(#134E7C, #9CCBF0);
-    --code-comment: light-dark(#5A5077, #ACA2CC);
+    --code-comment: light-dark(#4C4269, #B6ADD4);
   }
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
@@ -374,6 +374,8 @@ h1, h2, h3, p { margin: 0; }
 .page-lost .opener h1 { width: fit-content; }
 .page-lost .opener .stop { display: inline-block; translate: 1.6em 0.3em; color: var(--reader); }
 .note { max-width: 32em; color: var(--ink-2); }
+.note + .index { margin-top: 2rem; border-top: 1px solid var(--line); }
+.note + .year { margin-top: 3rem; }
 .year { display: grid; gap: 0.5rem 3rem; padding: 1.5rem 0 3rem; border-top: 1px solid var(--line); }
 .year h2 { color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); font-variant-numeric: tabular-nums; }
 .index li { padding: 1.125rem 0; }
@@ -494,6 +496,7 @@ h1, h2, h3, p { margin: 0; }
 .code.is-wrapped pre code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .code-tools { position: absolute; top: 0; right: calc(var(--gutter) - 0.75rem); display: flex; }
 .code-tools button { height: 2.75rem; padding: 0 0.75rem; border: 0; background: none; color: var(--accent); font: 500 0.8125rem/1 var(--sans); cursor: pointer; }
+.code-tools button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: var(--reader); }
 .code-tools button:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; text-decoration-color: var(--mark-soft); }
 @media (min-width: 46rem) {
   .code { margin-inline: 0; border-radius: 0.5rem; }
@@ -607,6 +610,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .playing .play-hint { opacity: 1; translate: -50% 0; }
 .playing .whisper { bottom: 4.25rem; }
+/* On a touch screen the game is played over the foot of the page, so the note moves out of its way. */
+@media (pointer: coarse) { .play-hint { bottom: auto; top: 5rem; } }
 @keyframes bob { to { translate: 0 -5px; } }
 
 /* Type "zen". */
@@ -680,8 +685,12 @@ h1, h2, h3, p { margin: 0; }
 }
 
 @media print {
-  :root { color-scheme: light; }
+  :root, :root[data-theme] { color-scheme: light; }
   .site-header, .rail, .strip, .contents, .end, .code-tools, .anchor, .whisper, .say, .back-to, .skip { display: none !important; }
   main, .piece { display: block; max-width: none; padding: 0; }
   .prose a:not(.anchor) { color: inherit; }
+  .prose :is(h2, h3) { break-after: avoid; }
+  .prose :is(img, blockquote) { break-inside: avoid; }
+  .code { width: auto; margin: 1.5rem 0; border: 1px solid var(--line); }
+  .code pre { overflow: visible; white-space: pre-wrap; font-size: 0.75rem; }
 }

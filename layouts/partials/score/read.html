@@ -31,7 +31,7 @@
       {{- $id := "" }}{{ range findRESubmatch `id="?([^"\s>]+)` . 1 }}{{ $id = index . 1 }}{{ end -}}
       {{- $runs = $runs | append (dict "type" "section" "id" $id "title" (. | plainify | htmlUnescape | strings.TrimSpace)) -}}
     {{- else if strings.HasPrefix . "<pre" -}}
-      {{- $runs = $runs | append (dict "type" "code" "lines" (len (split (. | plainify | strings.TrimSpace) "\n"))) -}}
+      {{- $runs = $runs | append (dict "type" "code" "lines" (add 1 (strings.Count "\n" (replaceRE `\s*(</[a-z]+>\s*)+$` "" .)))) -}}
     {{- else if strings.HasPrefix . "<img" -}}
       {{- $runs = $runs | append (dict "type" "picture") -}}
     {{- end -}}

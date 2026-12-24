@@ -339,6 +339,10 @@
     }
   };
 
+  // Not every browser says on a click whether it was a finger.
+  let hand = 'mouse';
+  addEventListener('pointerdown', (e) => { hand = e.pointerType; }, { passive: true });
+
   const TALKS = ':is(.is-poster, .is-passage, .is-contents)';
   const nearest = (e) => {
     const holder = e.target instanceof Element && e.target.closest(`${TALKS} .marks`);
@@ -367,7 +371,7 @@
     if (e.target instanceof Element && e.target.closest('.say.is-touch')) { follow(); return; }
     const dot = nearest(e);
     if (!dot) { drop(); return; }
-    if (e.pointerType === 'touch') { pick(dot, true); return; }
+    if (hand === 'touch') { pick(dot, true); return; }
     pick(dot, false);
     follow();
   });

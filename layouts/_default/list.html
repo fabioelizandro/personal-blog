@@ -2,23 +2,5 @@
 <header class="opener">
     <h1>{{ .Title }}<span class="stop" aria-hidden="true">.</span></h1>
 </header>
-{{ $pages := .RegularPagesRecursive.ByDate.Reverse }}
-{{ if not $pages }}
-<p class="note">Nothing is filed here yet. Everything written so far is below.</p>
-{{ $pages = (where site.RegularPages "Type" "posts").ByDate.Reverse }}
-{{ end }}
-{{ range $pages.GroupByDate "2006" }}
-<section class="year">
-    <h2>{{ .Key }}</h2>
-    <ol class="index">
-        {{ range .Pages }}
-        <li data-post="{{ .RelPermalink }}">
-            <a href="{{ .RelPermalink }}" style="view-transition-name:title-{{ .File.ContentBaseName }}">{{ .Title | markdownify }}</a>
-            <span class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January" }}</time> <span>{{ .ReadingTime }} min read</span>{{ if .Draft }} <span class="tag">Draft</span>{{ end }}</span>
-            {{ partial "score/line.html" (dict "page" . "class" "is-thread") }}
-        </li>
-        {{ end }}
-    </ol>
-</section>
-{{ end }}
+{{ partial "index.html" .RegularPagesRecursive }}
 {{ end }}
