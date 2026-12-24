@@ -1,0 +1,16 @@
+{{- /*
+  A page's score as a list of its sections, each with its marks. The section
+  names are links; the marks are for the eye and the pointer only.
+  In: page, class, here (true when the score sits on the page it is of), and
+  travels (a name, when its rows move to and from another page one by one).
+*/ -}}
+{{- $base := cond .here "" .page.RelPermalink -}}
+<ol class="score {{ .class }}" data-score="{{ .page.RelPermalink }}">
+  {{- $travels := .travels }}
+  {{- range $i, $_ := partialCached "score/read.html" .page .page.RelPermalink }}
+  <li class="stave">
+    <a class="stave-name" href="{{ $base }}#{{ .id | default "opening" }}">{{ .title | default "Opening" }}</a>
+    <span class="marks" aria-hidden="true"{{ with $travels }} style="view-transition-name:row-{{ . }}-{{ $i }}"{{ end }}>{{ partial "score/marks.html" .marks }}</span>
+  </li>
+  {{- end }}
+</ol>

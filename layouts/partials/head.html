@@ -1,13 +1,19 @@
-<meta name="theme-color" content="#FCFCFE">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F1FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1230" media="(prefers-color-scheme: dark)">
+{{- /* The theme is settled before the first paint, so it never flashes. */}}
+<script>{{ (resources.Get "js/theme.js" | minify).Content | safeJS }}</script>
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
-<link rel="preload" href="{{ "fonts/literata.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ "fonts/hanken-grotesk.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ "fonts/literata-display.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ "fonts/literata-text.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 {{ range .AlternativeOutputFormats }}
 <link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ site.Title }}">
 {{ end }}
-{{ $css := resources.Get "css/site.css" | minify | fingerprint }}
-<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- /* The styles travel with the page: one request fewer before anything shows. */}}
+<style>{{ (resources.Get "css/site.css" | minify).Content | safeCSS }}</style>
+{{- /* A page someone is about to open is fetched while they reach for it. */}}
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/*.xml"}}]},"eagerness":"moderate"}]}</script>
 {{ partial "templates/opengraph.html" . }}
 {{ partial "templates/schema_json.html" . }}
 {{ partial "templates/twitter_cards.html" . }}

@@ -1,0 +1,8 @@
+{{- /* Pictures carry their own size, so the text below them never moves. */ -}}
+{{- $size := "" -}}
+{{- if strings.HasPrefix .Destination "/" -}}
+  {{- $file := path.Join "static" .Destination -}}
+  {{- if fileExists $file }}{{ with imageConfig $file }}{{ $size = printf ` width="%d" height="%d"` .Width .Height | safeHTMLAttr }}{{ end }}{{ end -}}
+{{- end -}}
+<img src="{{ .Destination | safeURL }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ $size }} loading="lazy" decoding="async">
+{{- /**/ -}}

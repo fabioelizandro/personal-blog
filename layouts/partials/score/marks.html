@@ -1,0 +1,4 @@
+{{- /* The marks of one section, as elements. In: a slice of marks. */ -}}
+{{- range . -}}
+<i{{ with strings.TrimSpace (printf "%s %s" .kind (cond .last "p" "")) }} class="{{ . }}"{{ end }} style="--d:{{ printf "%.2f" .size }}"></i>
+{{- end -}}

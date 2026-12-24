@@ -1,0 +1,68 @@
+{{- /*
+  Reads a page and returns its score: one mark for every sentence, listing and
+  picture, in the order they are read, grouped by section.
+
+  In:  a page.
+  Out: a slice of sections, each { id, title, marks }. The first section is
+       whatever comes before the first heading, and has no id or title.
+       A mark is { kind, size, last }, where kind is "" for a sentence that
+       ends, "q" for a question, "c" for a listing and "g" for a picture; size
+       is in ems; last is true on the mark that closes a paragraph.
+
+  assets/js/site.js cuts the rendered text into the same sentences by the same
+  rule, so that mark 12 here is sentence 12 there. If the rule changes, change
+  it in both places.
+*/ -}}
+{{- $blocks := `p|li|ul|ol|blockquote|div|h[1-6]|table|thead|tbody|tr|td|th|hr|figure|figcaption|dl|dt|dd` -}}
+{{- $tokens := findRE (printf `(?s)<pre.*?</pre>|<h2.*?</h2>|<h[13-6].*?</h[13-6]>|<p class="attribution">.*?</p>|<img[^>]*>|</?(?:%s)\b[^>]*>|<[^>]+>|[^<]+` $blocks) .Content -}}
+
+{{- /* First pass: runs of text, each closed by the edge of a block. */ -}}
+{{- $runs := slice -}}
+{{- $text := "" -}}
+{{- range $tokens -}}
+  {{- $isText := not (strings.HasPrefix . "<") -}}
+  {{- $isEdge := findRE (printf `^</?(?:%s|pre|img)\b` $blocks) . -}}
+  {{- if $isText -}}
+    {{- $text = print $text . -}}
+  {{- else if $isEdge -}}
+    {{- with strings.TrimSpace $text }}{{ $runs = $runs | append (dict "type" "text" "text" (. | htmlUnescape)) }}{{ end -}}
+    {{- $text = "" -}}
+    {{- if strings.HasPrefix . "<h2" -}}
+      {{- $id := "" }}{{ range findRESubmatch `id="?([^"\s>]+)` . 1 }}{{ $id = index . 1 }}{{ end -}}
+      {{- $runs = $runs | append (dict "type" "section" "id" $id "title" (. | plainify | htmlUnescape | strings.TrimSpace)) -}}
+    {{- else if strings.HasPrefix . "<pre" -}}
+      {{- $runs = $runs | append (dict "type" "code" "lines" (len (split (. | plainify | strings.TrimSpace) "\n"))) -}}
+    {{- else if strings.HasPrefix . "<img" -}}
+      {{- $runs = $runs | append (dict "type" "picture") -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with strings.TrimSpace $text }}{{ $runs = $runs | append (dict "type" "text" "text" (. | htmlUnescape)) }}{{ end -}}
+
+{{- /* Second pass: runs become marks. */ -}}
+{{- $sections := slice -}}
+{{- $id := "" -}}
+{{- $title := "" -}}
+{{- $marks := slice -}}
+{{- range $runs -}}
+  {{- if eq .type "section" -}}
+    {{- if or $marks $id }}{{ $sections = $sections | append (dict "id" $id "title" $title "marks" $marks) }}{{ end -}}
+    {{- $id = .id }}{{ $title = .title }}{{ $marks = slice -}}
+  {{- else if eq .type "code" -}}
+    {{- $marks = $marks | append (dict "kind" "c" "size" (add 0.9 (mul 0.16 (math.Min .lines 40))) "last" true) -}}
+  {{- else if eq .type "picture" -}}
+    {{- $marks = $marks | append (dict "kind" "g" "size" 1.5 "last" true) -}}
+  {{- else -}}
+    {{- $sentences := split (replaceRE `([.?!…]["”’')\]]*)\s+` "$1\u241e" .text) "\u241e" -}}
+    {{- range $i, $_ := $sentences -}}
+      {{- $words := len (findRE `\S+` .) -}}
+      {{- if $words -}}
+        {{- $kind := "" }}{{ if findRE `\?["”’')\]]*$` . }}{{ $kind = "q" }}{{ end -}}
+        {{- /* A dot is as large as its sentence is long, a little less than in proportion so the longest still fit a line. */ -}}
+        {{- $marks = $marks | append (dict "kind" $kind "size" (math.Max 0.24 (div (math.Pow (math.Min $words 48) 0.72) 7.4)) "last" (eq (add $i 1) (len $sentences))) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $sections = $sections | append (dict "id" $id "title" $title "marks" $marks) -}}
+{{- return $sections -}}

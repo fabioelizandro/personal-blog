@@ -1,611 +1,483 @@
 (() => {
   const root = document.documentElement;
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const self = document.currentScript;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const night = matchMedia('(prefers-color-scheme: dark)');
+  const one = (selector, within = document) => within.querySelector(selector);
+  const all = (selector, within = document) => [...within.querySelectorAll(selector)];
 
-  // A short message at the bottom of the screen.
-  const whisperEl = document.querySelector('.whisper');
+  // What the visitor chose or where they stopped, kept in this browser only.
+  const memory = {
+    get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+    set(key, value) { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is off */ } },
+  };
+
+  // A short note at the bottom of the window.
+  const whisperEl = one('.whisper');
   let whisperTimer;
   const whisper = (text) => {
-    if (!whisperEl) return;
     whisperEl.textContent = text;
     whisperEl.classList.add('is-shown');
     clearTimeout(whisperTimer);
     whisperTimer = setTimeout(() => whisperEl.classList.remove('is-shown'), 3200);
   };
+  addEventListener('fe:whisper', (e) => whisper(e.detail));
 
-  // Section list: mark the section being read.
-  const rail = document.querySelector('.toc-rail');
-  const heads = [...document.querySelectorAll('.prose h2[id]')];
-  if (rail && heads.length) {
-    const links = new Map();
-    rail.querySelectorAll('a[href^="#"]').forEach((a) => links.set(decodeURIComponent(a.hash.slice(1)), a));
-    let current = null;
-    let queued = false;
-    const pick = () => {
-      queued = false;
-      const line = innerHeight * 0.3;
-      let active = null;
-      for (const h of heads) {
-        if (h.getBoundingClientRect().top <= line) active = h;
-        else break;
-      }
-      const link = active ? links.get(active.id) : null;
-      if (link === current) return;
-      if (current) current.removeAttribute('aria-current');
-      if (link) link.setAttribute('aria-current', 'location');
-      current = link;
-    };
-    addEventListener('scroll', () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(pick);
-    }, { passive: true });
-    pick();
-  }
-
-  // The collapsed section list closes once a section is chosen.
-  const inlineToc = document.querySelector('.toc-inline');
-  if (inlineToc) {
-    inlineToc.addEventListener('click', (e) => {
-      if (e.target.closest('a')) inlineToc.open = false;
+  /* ---------- Theme ----------
+     The switch is a full stop that grows until it is the page. A choice that
+     matches the system is not a choice, and is forgotten. */
+  const themeButton = one('.theme');
+  const isDark = () => (root.dataset.theme || (night.matches ? 'dark' : 'light')) === 'dark';
+  const showTheme = () => {
+    themeButton.setAttribute('aria-pressed', String(isDark()));
+    const ground = getComputedStyle(root).backgroundColor;
+    all('meta[name="theme-color"]').forEach((meta) => { meta.content = ground; });
+  };
+  const turnTheme = () => {
+    const next = isDark() ? 'light' : 'dark';
+    const system = night.matches ? 'dark' : 'light';
+    try { next === system ? localStorage.removeItem('fe-theme') : localStorage.setItem('fe-theme', next); } catch { /* storage is off */ }
+    root.dataset.theme = next;
+    showTheme();
+  };
+  if (themeButton && CSS.supports('color', 'light-dark(#fff, #000)')) {
+    themeButton.hidden = false;
+    showTheme();
+    night.addEventListener('change', showTheme);
+    themeButton.addEventListener('click', () => {
+      if (!document.startViewTransition || still.matches) { turnTheme(); return; }
+      const box = themeButton.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.classList.add('is-turning');
+      const turn = document.startViewTransition(turnTheme);
+      turn.ready.then(() => root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+        { duration: 720, easing: 'cubic-bezier(0.65, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+      )).catch(() => {});
+      turn.finished.finally(() => root.classList.remove('is-turning'));
     });
   }
 
-  // Code blocks: name the language and offer a copy button.
-  const LANGS = { go: 'Go', html: 'HTML', bash: 'Shell', sh: 'Shell', shell: 'Shell', json: 'JSON', yaml: 'YAML', toml: 'TOML', js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', sql: 'SQL', ruby: 'Ruby', text: 'Text' };
-  document.querySelectorAll('.prose pre').forEach((pre) => {
-    const code = pre.querySelector('code');
-    if (!code) return;
-    const box = pre.closest('.highlight') || pre;
-    const wrap = document.createElement('div');
-    wrap.className = 'code';
-    box.replaceWith(wrap);
+  /* ---------- Sentences ----------
+     Cuts a piece of writing into the marks of its score, by the same rule as
+     layouts/partials/score/read.html. Each mark knows the text it stands for. */
+  const BLOCK = /^(P|LI|UL|OL|BLOCKQUOTE|DIV|H[1-6]|TABLE|THEAD|TBODY|TR|TD|TH|HR|FIGURE|FIGCAPTION|DL|DT|DD|PRE|IMG)$/;
+  const STOP = /([.?!…]["”’')\]]*)[\t\n\f\r ]+/g;
+  const readMarks = (prose) => {
+    const marks = [];
+    let run = [];
+    const close = () => {
+      const text = run.map((node) => node.data).join('');
+      const nodes = run;
+      run = [];
+      let from = 0;
+      const cut = (to) => {
+        const raw = text.slice(from, to);
+        const said = raw.trim();
+        if (said) marks.push({ text: said.replace(/\s+/g, ' '), nodes, from: from + raw.indexOf(said), to: from + raw.indexOf(said) + said.length });
+      };
+      for (const stop of text.matchAll(STOP)) {
+        cut(stop.index + stop[1].length);
+        from = stop.index + stop[0].length;
+      }
+      cut(text.length);
+    };
+    const walk = (parent) => {
+      for (const node of parent.childNodes) {
+        if (node.nodeType === 3) { run.push(node); continue; }
+        if (node.nodeType !== 1 || node.tagName === 'BUTTON') continue;
+        const edge = BLOCK.test(node.tagName);
+        if (edge) close();
+        if (node.tagName === 'PRE') {
+          const lines = node.textContent.trim().split('\n').length;
+          const lang = node.closest('[data-lang]')?.dataset.lang || 'Code';
+          marks.push({ element: node, text: `${lang}, ${lines} ${lines === 1 ? 'line' : 'lines'}`, thing: true });
+        } else if (node.tagName === 'IMG') {
+          marks.push({ element: node, text: node.alt || 'A picture', thing: true });
+        } else if (!/^H[1-6]$/.test(node.tagName) && !node.classList.contains('attribution')) {
+          walk(node);
+        }
+        if (edge) close();
+      }
+    };
+    walk(prose);
+    close();
+    return marks;
+  };
+  const rangeOf = (mark) => {
+    const range = document.createRange();
+    if (mark.element) { range.selectNode(mark.element); return range; }
+    let passed = 0;
+    let started = false;
+    for (const node of mark.nodes) {
+      const end = passed + node.length;
+      if (!started && mark.from < end) { range.setStart(node, mark.from - passed); started = true; }
+      if (mark.to <= end) { range.setEnd(node, mark.to - passed); break; }
+      passed = end;
+    }
+    return range;
+  };
 
-    const head = document.createElement('div');
-    head.className = 'code-head';
-    const lang = document.createElement('span');
-    const id = (code.dataset.lang || '').toLowerCase();
-    lang.textContent = LANGS[id] || (id && id !== 'fallback' ? id : 'Code');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'copy';
-    button.textContent = 'Copy';
-    button.addEventListener('click', async () => {
+  /* ---------- Reading ----------
+     The score beside the text fills as the text goes by. */
+  const piece = one('.piece');
+  const prose = piece && one('.prose', piece);
+  const path = piece?.dataset.piece;
+  let goTo = null;
+  if (prose) {
+    const marks = readMarks(prose);
+    const scores = all('.score, .score-line', piece).map((score) => all('.marks i', score)).filter((dots) => dots.length === marks.length);
+    const staves = all('.score', piece).map((score) => all('.stave', score));
+    const strip = one('.strip');
+    const stripName = one('.strip-name');
+    const contents = one('.contents');
+    const rail = one('.rail');
+    const stripWord = stripName?.textContent;
+    let ends = [];
+    let at = -1;
+    let section = -1;
+    let queued = false;
+
+    // Which section each mark is in, taken from the score itself.
+    const sectionOf = (staves[0] || []).flatMap((stave, i) => all('.marks i', stave).map(() => i));
+
+    const measure = () => {
+      ends = marks.map((mark) => {
+        const boxes = rangeOf(mark).getClientRects();
+        return boxes.length ? boxes[boxes.length - 1].bottom + scrollY : 0;
+      });
+      follow();
+    };
+    const follow = () => {
+      queued = false;
+      const tall = innerHeight;
+      const left = root.scrollHeight - tall - scrollY;
+      // The eye is a little above the middle of the window. It starts at the
+      // top, and drops to the bottom as the page runs out.
+      let eye = 0.45 * Math.min(1, scrollY / (tall * 0.25));
+      if (left < tall * 0.4) eye += (1 - eye) * (1 - Math.max(0, left) / (tall * 0.4));
+      const line = scrollY + tall * eye;
+      let next = ends.findIndex((end) => end > line);
+      if (next < 0) next = marks.length;
+      if (next === at) return;
+      const low = Math.min(at < 0 ? 0 : at, next);
+      const high = Math.min(marks.length - 1, Math.max(at, next));
+      for (const dots of scores) {
+        for (let i = low; i <= high; i++) {
+          dots[i].classList.toggle('is-read', i < next);
+          dots[i].classList.toggle('is-here', i === next);
+        }
+      }
+      at = next;
+      const nowIn = sectionOf[Math.min(at, sectionOf.length - 1)] ?? 0;
+      if (nowIn === section) return;
+      section = nowIn;
+      for (const list of staves) {
+        list.forEach((stave, i) => {
+          stave.classList.toggle('is-current', i === section);
+          i === section ? one('a', stave).setAttribute('aria-current', 'location') : one('a', stave).removeAttribute('aria-current');
+        });
+      }
+      const name = staves[0]?.[section] && one('.stave-name', staves[0][section]).textContent;
+      if (stripName) stripName.textContent = section > 0 ? name : stripWord;
+      // A contents longer than the window keeps the current section in sight.
+      const stave = staves[0]?.[section];
+      if (rail && stave && rail.scrollHeight > rail.clientHeight) rail.scrollTo({ top: stave.offsetTop - rail.clientHeight / 3, behavior: still.matches ? 'auto' : 'smooth' });
+    };
+    if (scores.length && staves[0]?.length) {
+      addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(follow); } }, { passive: true });
+      new ResizeObserver(measure).observe(prose);
+      document.fonts?.ready.then(measure);
+    }
+
+    // Going to a sentence: it is brought to the eye and lit for a moment.
+    let litTimer;
+    goTo = (index, quick) => {
+      const mark = marks[index];
+      if (!mark) return;
+      const range = rangeOf(mark);
+      const top = range.getBoundingClientRect().top + scrollY - innerHeight * 0.32;
+      scrollTo({ top, behavior: quick || still.matches ? 'auto' : 'smooth' });
+      if (!mark.element && CSS.highlights) {
+        clearTimeout(litTimer);
+        CSS.highlights.set('sentence', new Highlight(range));
+        litTimer = setTimeout(() => CSS.highlights.delete('sentence'), 4500);
+      }
+    };
+    const fromAddress = (quick) => {
+      const asked = /^#s(\d+)$/.exec(location.hash);
+      if (asked) goTo(Number(asked[1]) - 1, quick);
+      return Boolean(asked);
+    };
+    addEventListener('hashchange', () => fromAddress(false));
+    const sent = fromAddress(true);
+
+    // Where the reader stopped. A piece barely begun or nearly done is not
+    // something to come back to.
+    const stops = memory.get('fe-stops') || {};
+    const stopped = stops[path];
+    const keep = () => {
+      if (at < 0 || !scores.length) return;
+      const kept = memory.get('fe-stops') || {};
+      if (at >= marks.length - 3) delete kept[path];
+      else if (at >= 6) kept[path] = { at, in: section > 0 ? one('.stave-name', staves[0][section]).textContent : '' };
+      memory.set('fe-stops', kept);
+    };
+    addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+    if (stopped && !sent && !location.hash && scrollY < 40 && stopped.at < marks.length) {
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'back-to';
+      back.textContent = stopped.in ? `Continue from “${stopped.in}”` : 'Continue where you stopped';
+      back.addEventListener('click', () => { back.remove(); goTo(stopped.at); });
+      one('.opener', piece).append(back);
+      requestAnimationFrame(() => back.classList.add('is-shown'));
+      addEventListener('scroll', function gone() {
+        if (scrollY < innerHeight * 0.75) return;
+        back.remove();
+        removeEventListener('scroll', gone);
+      }, { passive: true });
+    }
+
+    if (contents) {
+      contents.addEventListener('toggle', (e) => strip?.setAttribute('aria-expanded', String(e.newState === 'open')));
+      contents.addEventListener('click', (e) => { if (e.target.closest('a')) contents.hidePopover?.(); });
+    }
+  }
+
+  /* ---------- A dot says its sentence ---------- */
+
+  // The sentences of another post are read from the post itself, once, when
+  // someone first reaches for its score.
+  const pages = new Map();
+  const sentencesOf = (address) => {
+    if (address === path) return Promise.resolve(readMarks(prose));
+    if (!pages.has(address)) {
+      pages.set(address, fetch(address)
+        .then((response) => { if (!response.ok) throw new Error(response.status); return response.text(); })
+        .then((html) => readMarks(one('.prose', new DOMParser().parseFromString(html, 'text/html'))))
+        .catch(() => { pages.delete(address); return null; }));
+    }
+    return pages.get(address);
+  };
+
+  const say = document.createElement('div');
+  say.className = 'say';
+  say.setAttribute('aria-hidden', 'true');
+  document.body.append(say);
+  let picked = null;
+
+  const drop = () => {
+    if (!picked) return;
+    for (const dot of picked.moved) { dot.style.scale = ''; dot.style.translate = ''; }
+    picked.dot.classList.remove('is-picked');
+    picked = null;
+    say.classList.remove('is-shown', 'is-touch');
+  };
+  const pick = (dot, touch) => {
+    if (picked?.dot === dot) return;
+    drop();
+    const score = dot.closest('[data-score]');
+    const dots = all('.marks i', score);
+    const index = dots.indexOf(dot);
+    const box = dot.getBoundingClientRect();
+    // It swells, and the others on its line make room.
+    const grow = Math.max(1.35, Math.min(2.6, 16 / box.width));
+    const room = box.width * (grow - 1) / 2 + 2;
+    const row = all('i', dot.parentElement);
+    const here = row.indexOf(dot);
+    const moved = [dot];
+    dot.style.scale = still.matches ? '' : grow;
+    if (!still.matches) {
+      for (let i = Math.max(0, here - 7); i <= Math.min(row.length - 1, here + 7); i++) {
+        const near = row[i].getBoundingClientRect();
+        if (i === here || Math.abs(near.top + near.height / 2 - box.top - box.height / 2) > box.height + 8) continue;
+        row[i].style.translate = `${Math.sign(i - here) * room * Math.exp(-(Math.abs(i - here) - 1) / 2.6)}px 0`;
+        moved.push(row[i]);
+      }
+    }
+    dot.classList.add('is-picked');
+    const mine = { dot, moved, index, address: score.dataset.score };
+    picked = mine;
+    sentencesOf(mine.address).then((marks) => {
+      if (picked !== mine || !marks || marks.length !== dots.length) return;
+      say.replaceChildren(marks[index].text);
+      say.classList.toggle('is-thing', Boolean(marks[index].thing));
+      say.classList.toggle('is-touch', touch);
+      if (touch) {
+        const go = document.createElement('span');
+        go.className = 'say-go';
+        go.textContent = 'Read from here';
+        say.append(go);
+      }
+      const middle = box.left + box.width / 2;
+      const width = say.offsetWidth;
+      const height = say.offsetHeight;
+      const reach = box.height * (grow - 1) / 2 + 12;
+      const left = Math.max(16, Math.min(innerWidth - width - 16, middle - width / 2));
+      const above = box.top - reach - height > 8;
+      const top = above ? box.top - reach - height : box.bottom + reach;
+      say.style.translate = `${left}px ${top}px`;
+      say.style.setProperty('--ox', `${middle - left}px`);
+      say.style.setProperty('--oy', above ? '100%' : '0%');
+      say.classList.add('is-shown');
+    });
+  };
+  const follow = () => {
+    if (!picked) return;
+    const { index, address } = picked;
+    drop();
+    if (address === path && goTo) {
+      one('.contents')?.hidePopover?.();
+      history.replaceState(null, '', `#s${index + 1}`);
+      goTo(index);
+    } else {
+      location.href = `${address}#s${index + 1}`;
+    }
+  };
+
+  const TALKS = ':is(.is-poster, .is-passage, .is-contents)';
+  const nearest = (e) => {
+    const holder = e.target instanceof Element && e.target.closest(`${TALKS} .marks`);
+    if (!holder) return null;
+    if (e.target.tagName === 'I') return e.target;
+    let best = null;
+    let least = 26;
+    for (const dot of holder.children) {
+      const box = dot.getBoundingClientRect();
+      const away = Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2) - box.width / 2;
+      if (away < least) { least = away; best = dot; }
+    }
+    return best;
+  };
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' && !e.buttons) return;
+    const dot = nearest(e);
+    if (dot) pick(dot, e.pointerType === 'touch');
+    else if (picked && e.pointerType !== 'touch') drop();
+  }, { passive: true });
+  document.addEventListener('pointerover', (e) => {
+    const score = e.target instanceof Element && e.target.closest(TALKS);
+    if (score) sentencesOf(score.dataset.score);
+  }, { passive: true });
+  document.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('.say.is-touch')) { follow(); return; }
+    const dot = nearest(e);
+    if (!dot) { drop(); return; }
+    if (e.pointerType === 'touch') { pick(dot, true); return; }
+    pick(dot, false);
+    follow();
+  });
+  addEventListener('scroll', drop, { passive: true });
+  document.addEventListener('pointerleave', drop);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
+
+  // On the lists, the warm dot is left where the reader stopped.
+  const showStops = () => {
+    const stops = memory.get('fe-stops') || {};
+    all('[data-post]').forEach((entry) => {
+      const stopped = stops[entry.dataset.post];
+      all('.is-here', entry).forEach((dot) => dot.classList.remove('is-here'));
+      if (stopped) all('.marks i', entry)[stopped.at]?.classList.add('is-here');
+      const resume = one('.resume', entry);
+      if (!resume) return;
+      resume.hidden = !stopped;
+      if (!stopped) return;
+      const link = one('a', resume);
+      link.href = `${entry.dataset.post}#s${stopped.at + 1}`;
+      link.textContent = stopped.in ? `Continue from “${stopped.in}”` : 'Continue where you stopped';
+    });
+  };
+  if (!piece) { showStops(); addEventListener('pageshow', (e) => { if (e.persisted) showStops(); }); }
+
+  /* ---------- Code ---------- */
+  const wrapping = () => memory.get('fe-wrap') === true;
+  const listings = all('.code').map((box) => {
+    const pre = one('pre', box);
+    const code = one('code', pre);
+    const tools = document.createElement('div');
+    tools.className = 'code-tools';
+    const wrap = document.createElement('button');
+    wrap.type = 'button';
+    wrap.textContent = 'Wrap lines';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy';
+    let copyTimer;
+    copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(code.textContent);
-        button.textContent = 'Copied';
+        copy.textContent = 'Copied';
       } catch {
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        const selection = getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        button.textContent = 'Selected';
+        getSelection().selectAllChildren(code);
+        copy.textContent = 'Selected';
       }
-      setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
     });
-    head.append(lang, button);
-    wrap.append(head, box);
+    tools.append(wrap, copy);
+    box.append(tools);
+    return { box, pre, wrap };
   });
+  if (listings.length) {
+    // Offered only where a line runs out of the window, and remembered.
+    const fit = () => listings.forEach(({ box, pre, wrap }) => {
+      box.classList.remove('is-wrapped');
+      const over = pre.scrollWidth > pre.clientWidth + 1;
+      wrap.hidden = !over;
+      wrap.setAttribute('aria-pressed', String(over && wrapping()));
+      box.classList.toggle('is-wrapped', over && wrapping());
+      box.classList.toggle('is-over', over && !wrapping());
+    });
+    listings.forEach(({ wrap }) => wrap.addEventListener('click', () => { memory.set('fe-wrap', wrapping() ? null : true); fit(); }));
+    let width = 0;
+    new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; fit(); } }).observe(root);
+    document.fonts?.ready.then(fit);
+  }
 
-  // Type "zen": everything but the sheet steps back. Esc brings it back.
-  const setZen = (on) => {
+  /* ---------- Things to find ---------- */
+
+  // Type "zen": everything but the writing steps back. Esc brings it back.
+  const zen = (on) => {
     root.classList.toggle('zen', on);
-    // Nothing from the full stop's invitation carries over into zen.
-    root.classList.remove('can-grab');
-    document.querySelectorAll('.is-near').forEach((el) => el.classList.remove('is-near'));
     whisper(on ? 'Zen. Press Esc to come back.' : 'Welcome back.');
   };
   let typed = '';
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && root.classList.contains('zen')) {
-      setZen(false);
-      return;
-    }
+    if (e.key === 'Escape' && root.classList.contains('zen')) { zen(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-    const t = e.target;
-    if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     typed = (typed + e.key.toLowerCase()).slice(-3);
-    if (typed === 'zen') {
-      typed = '';
-      setZen(!root.classList.contains('zen'));
-    }
+    if (typed === 'zen') { typed = ''; zen(!root.classList.contains('zen')); }
   });
 
-  // Set by the hills below, so the game can make them answer.
-  let raiseSwell = null;
-
-  // The hills at the top of the ground are drawn by the page itself and are
-  // still when it loads. They slide past one another as the top of the page
-  // scrolls away, and a click on them raises a swell that parts and travels
-  // outwards, the nearest hills first.
-  const hills = [...document.querySelectorAll('.motif path')].map((path, i, all) => {
-    const n = (key) => Number(path.dataset[key]);
-    return { path, base: n('base'), amp: n('amp'), l1: n('l1'), l2: n('l2'), p: n('p'), swell: n('swell'), slide: n('slide'), sink: n('sink'), delay: (all.length - 1 - i) * 0.09 };
-  });
-  if (hills.length && !reduceMotion.matches) {
-    const GROUND = 'html, body, .page, .site-header, .site-footer';
-    const H = 440;
-    const W = 2880;
-    const SWELL_S = 2.2;
-    let swells = [];
-    let frame = 0;
-    let scrolled = 0;
-
-    const draw = (now) => {
-      frame = 0;
-      swells = swells.filter((s) => (now - s.at) / 1000 < SWELL_S + 0.4);
-      for (const hill of hills) {
-        const slide = scrolled * hill.slide;
-        const sink = scrolled * hill.sink;
-        // Each swell rises quickly, splits in two and fades as the halves travel apart.
-        const live = [];
-        for (const s of swells) {
-          const t = (now - s.at) / 1000 - hill.delay;
-          if (t <= 0 || t >= SWELL_S) continue;
-          const fade = 1 - t / SWELL_S;
-          live.push({ x: s.x, reach: 300 * t, height: hill.swell * 0.75 * Math.min(1, t / 0.22) * fade * fade });
-        }
-        let d = 'M0 ' + H;
-        for (let x = 0; x <= W; x += 16) {
-          const u = x + slide;
-          let y = hill.base - hill.amp * (0.6 * Math.sin(u / hill.l1 + hill.p) + 0.4 * Math.sin(u / hill.l2 + hill.p * 3.1)) + sink;
-          for (const s of live) {
-            const a = (x - s.x - s.reach) / 130;
-            const b = (x - s.x + s.reach) / 130;
-            y -= s.height * (Math.exp(-a * a) + Math.exp(-b * b));
-          }
-          d += 'L' + x + ' ' + y.toFixed(1);
-        }
-        hill.path.setAttribute('d', d + 'L' + W + ' ' + H + 'Z');
-      }
-      if (swells.length) frame = requestAnimationFrame(draw);
+  // The monogram's full stop can be picked up and thrown. The game is fetched
+  // when a hand first comes near it.
+  if (!still.matches && self?.dataset.play) {
+    const fetchPlay = () => {
+      const script = document.createElement('script');
+      script.src = self.dataset.play;
+      document.body.append(script);
     };
-    const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
-
-    const onScroll = () => {
-      const next = Math.min(scrollY, H);
-      if (next === scrolled) return;
-      scrolled = next;
-      wake();
-    };
-    addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-
-    raiseSwell = (clientX) => {
-      swells.push({ x: clientX - document.documentElement.clientWidth / 2 + W / 2, at: performance.now() });
-      if (swells.length > 3) swells.shift();
-      wake();
-    };
-    addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || !(e.target instanceof Element) || !e.target.matches(GROUND)) return;
-      if (e.clientY + scrollY >= H || root.classList.contains('zen')) return;
-      raiseSwell(e.clientX);
-    });
-  }
-
-  // The full stop is loose. Come near and it bobs; pick it up and throw it.
-  // While it is out the pointer carries a bar, the whole window is the field,
-  // and every kick off the bar is counted where the stop used to sit. The
-  // bottom of the window is the only way to miss: when the stop lands there
-  // the match is over and it flies home, ready to be picked up again. Steer
-  // it back into its place in the monogram and the run is banked. A click,
-  // Escape or scrolling ends it too.
-  //
-  // With a mouse or trackpad the loose stop is the monogram's. On a touch
-  // screen it is the one that closes a post, so the home link stays a link:
-  // tap it to send it up, and tap it again to keep it there.
-  const fine = matchMedia('(pointer: fine)').matches;
-  const stop = document.querySelector(fine ? '.brand .mark-dot' : '.post-end .mark-dot');
-  if (stop && !reduceMotion.matches) {
-    const brand = stop.closest('.brand, .post-end');
-    const SIZE = 7;
-    const GRAVITY = 1050;
-    const WALL = 0.62;
-    // Off the bar the stop always leaves at the same speed, a little more if
-    // the bar is on its way up. That regular bounce is what makes it playable.
-    const KICK = 700;
-    const KICK_LIFT = 180;
-    // It never leaves straight up. Where it lands on the bar sets which way it
-    // goes and how fast, and even a dead-centre hit drifts sideways.
-    const DRIFT = 300;
-    const DRIFT_LEAST = 110;
-    // Half the bar's width. It starts wide and loses a little with every
-    // kick, and the pace quickens too, so a run gets harder the longer it lasts.
-    const BAR_WIDE = 56;
-    const BAR_NARROW = 13;
-    const BAR_SHRINK = 0.94;
-    const BAR_THICK = 5;
-    const QUICKEN = 0.012;
-    const QUICKEST = 1.45;
-    const STOP_TONE = getComputedStyle(stop).fill || '#8F85C2';
-    const count = brand.querySelector('.mark-count');
-    const mouse = { x: -99, y: -99, vx: 0, vy: 0, at: 0, out: false };
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    let layer = null;
-    let paint = null;
-    let ball = null;
-    let tick = 0;
-    let before = 0;
-    let streak = 0;
-    let bar = BAR_WIDE;
-    let barWas = 0;
-    let pace = 1;
-    let lastKick = 0;
-    let ring = null;
-    let swallowClick = false;
-    let swallowTimer = 0;
-    let best = 0;
-    try { best = Number(localStorage.getItem('fe-best')) || 0; } catch { best = 0; }
-
-    const home = () => {
-      const box = stop.getBoundingClientRect();
-      return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: box.width / 2 };
-    };
-    const reach = (x, y, r) => Math.hypot(mouse.x - x, mouse.y - y) < r;
-    // The count is set in the monogram itself, where the full stop was.
-    const show = (text, lift) => {
-      if (!count) return;
-      count.textContent = text;
-      if (lift && count.animate) count.animate([{ transform: 'translateY(-3px)' }, { transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' });
-    };
-    const swallow = () => { clearTimeout(swallowTimer); swallowClick = true; };
-
-    const fitLayer = () => {
-      const ratio = Math.min(devicePixelRatio || 1, 2);
-      layer.width = Math.round(innerWidth * ratio);
-      layer.height = Math.round(innerHeight * ratio);
-      paint.setTransform(ratio, 0, 0, ratio, 0, 0);
-      paint.lineCap = 'round';
-    };
-
-    // A run is over. Only a good one, or a new best, is worth a note.
-    const endRun = (banked) => {
-      const run = streak;
-      streak = 0;
-      pace = 1;
-      show('0');
-      if (!run) return;
-      const record = run > best;
-      if (record) {
-        best = run;
-        try { localStorage.setItem('fe-best', String(best)); } catch { /* private mode */ }
-      }
-      if (banked) whisper(run + ', and home.' + (record ? ' A new best.' : ''));
-      else if ((record && run >= 3) || run >= 5) whisper(run + ' in a row.' + (record ? ' A new best.' : ' Best ' + best + '.'));
-    };
-
-    const settle = () => {
-      cancelAnimationFrame(tick);
-      tick = 0;
-      ball = null;
-      ring = null;
-      show('');
-      brand.classList.remove('is-loose');
-      root.classList.remove('grabbing', 'playing');
-      if (paint) paint.clearRect(0, 0, innerWidth, innerHeight);
-    };
-    const goHome = (now) => {
-      if (!ball || ball.going || ball.held) return;
-      endRun(false);
-      show('');
-      ball.going = { x: ball.x, y: ball.y, r: ball.r, at: now, ms: 760 };
-    };
-
-    const kick = (now, dx, lift, carry) => {
-      const edge = clamp(dx / bar, -1, 1);
-      // Never so hard that the top of the bounce leaves the window.
-      ball.vy = -Math.min(KICK + KICK_LIFT * lift, Math.sqrt(2 * GRAVITY * Math.max(40, ball.y - 14))) * pace;
-      // Off to one side, always: towards the end of the bar it landed nearer,
-      // or, dead centre, the way it was already going.
-      const side = Math.abs(edge) > 0.05 ? Math.sign(edge) : (Math.sign(ball.vx) || (Math.random() < 0.5 ? -1 : 1));
-      ball.vx = side * Math.max(DRIFT_LEAST, Math.abs(edge) * DRIFT) * pace + carry;
-      if (Math.abs(ball.vx) < DRIFT_LEAST * 0.75) ball.vx = side * DRIFT_LEAST * 0.75;
-      if (now - lastKick < 140) return;
-      // A bar that has not moved since the last kick keeps the ball up but does not score.
-      if (!fine || mouse.at > Math.max(lastKick, ball.freeAt)) {
-        streak += 1;
-        pace = Math.min(QUICKEST, 1 + streak * QUICKEN);
-        show(String(streak), true);
-      }
-      lastKick = now;
-      ring = { x: ball.x, y: ball.y + ball.r, at: now };
-    };
-
-    const step = (now) => {
-      const dt = Math.min(0.024, before ? (now - before) / 1000 : 0.016);
-      before = now;
-      const moving = now - mouse.at < 70;
-      if (root.classList.contains('zen')) { endRun(false); settle(); return; }
-      if (ball.going) {
-        const from = ball.going;
-        const to = home();
-        const p = Math.min(1, (now - from.at) / from.ms);
-        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-        const a = 1 - e;
-        const mx = (from.x + to.x) / 2;
-        const my = Math.min(from.y, to.y) - 80;
-        ball.x = a * a * from.x + 2 * a * e * mx + e * e * to.x;
-        ball.y = a * a * from.y + 2 * a * e * my + e * e * to.y;
-        ball.r = from.r + (to.r - from.r) * e;
-        if (p >= 1) { settle(); return; }
-      } else if (ball.held) {
-        // In the hand: it follows the pointer and takes its speed.
-        ball.r += (SIZE - ball.r) * 0.2;
-        ball.x += (mouse.x - ball.x) * 0.45;
-        ball.y += (mouse.y - ball.y) * 0.45;
-        ball.vx = moving ? mouse.vx : 0;
-        ball.vy = moving ? mouse.vy : 0;
-      } else if (ball.down) {
-        // Missed: it lies where it landed for a beat, then flies home.
-        if (now >= ball.down) goHome(now);
-      } else {
-        ball.r += (SIZE - ball.r) * 0.16;
-        // A quicker pace is the same bounce played faster: more gravity, same height.
-        ball.vy += GRAVITY * pace * pace * dt;
-        for (let i = 0; i < 3 && !ball.down; i++) {
-          ball.x += (ball.vx * dt) / 3;
-          ball.y += (ball.vy * dt) / 3;
-          if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * WALL; }
-          if (ball.x > innerWidth - ball.r) { ball.x = innerWidth - ball.r; ball.vx = -Math.abs(ball.vx) * WALL; }
-          if (ball.y < ball.r) {
-            // The top of the window, which is where the hills are: they feel it.
-            ball.y = ball.r;
-            ball.vy = Math.abs(ball.vy) * 0.4;
-            if (raiseSwell && scrollY < 200) raiseSwell(ball.x);
-          }
-          // The bar. It leaves a freshly thrown ball alone for a moment, and
-          // its kicking edge is a little wider than it is drawn.
-          if (fine && now - ball.freeAt > 250) {
-            const dx = ball.x - mouse.x;
-            const barVy = moving ? mouse.vy : 0;
-            const within = Math.abs(dx) < bar + 7;
-            const touching = ball.y + ball.r >= mouse.y - BAR_THICK && ball.y <= mouse.y + 4;
-            const swept = barWas - BAR_THICK > ball.y && mouse.y <= ball.y;
-            if (within && ball.vy - barVy > 0 && (touching || swept)) {
-              ball.y = mouse.y - BAR_THICK - ball.r;
-              kick(now, dx, clamp(-barVy / 900, 0, 1), clamp(moving ? mouse.vx : 0, -400, 400) * 0.1);
-            }
-          }
-          if (ball.y > innerHeight - ball.r) {
-            ball.y = innerHeight - ball.r;
-            ball.vx = 0;
-            ball.vy = 0;
-            ball.down = now + 350;
-            endRun(false);
-          }
-        }
-        barWas = mouse.y;
-        if (fine && !ball.down) {
-          // Steered back into its own place in the monogram, the run is banked.
-          const at = home();
-          if (streak > 0 && now - ball.freeAt > 900 && Math.hypot(ball.x - at.x, ball.y - at.y) < 15) {
-            endRun(true);
-            settle();
-            return;
-          }
-          if (now - mouse.at > 4000) goHome(now);
-        }
-      }
-
-      paint.clearRect(0, 0, innerWidth, innerHeight);
-      // The stop, flattened for an instant by a kick.
-      const squash = ball.going || ball.held ? 0 : Math.max(0, 1 - (now - lastKick) / 120) * 0.3;
-      paint.fillStyle = STOP_TONE;
-      paint.beginPath();
-      paint.ellipse(ball.x, ball.y, ball.r * (1 + squash), ball.r * (1 - squash), 0, 0, Math.PI * 2);
-      paint.fill();
-      if (ring) {
-        const age = (now - ring.at) / 220;
-        if (age >= 1) ring = null;
-        else {
-          paint.globalAlpha = 0.3 * (1 - age);
-          paint.strokeStyle = STOP_TONE;
-          paint.lineWidth = 1.5;
-          paint.beginPath();
-          paint.arc(ring.x, ring.y, 7 + 11 * age, 0, Math.PI * 2);
-          paint.stroke();
-          paint.globalAlpha = 1;
-        }
-      }
-      // The bar under the pointer, in the stop's own lavender. It eases to its
-      // new width after each kick and dips for a moment when it kicks.
-      const wide = Math.max(BAR_NARROW, BAR_WIDE * Math.pow(BAR_SHRINK, streak));
-      bar += (wide - bar) * 0.18;
-      if (fine && !ball.held && !mouse.out) {
-        const give = Math.max(0, 1 - (now - lastKick) / 160);
-        paint.strokeStyle = STOP_TONE;
-        paint.lineWidth = BAR_THICK * 2;
-        paint.beginPath();
-        paint.moveTo(mouse.x - bar + BAR_THICK, mouse.y + give * give * 5);
-        paint.lineTo(mouse.x + bar - BAR_THICK, mouse.y + give * give * 5);
-        paint.stroke();
-      }
-      tick = requestAnimationFrame(step);
-    };
-
-    const pickUp = () => {
-      if (!layer) {
-        layer = document.createElement('canvas');
-        layer.className = 'play';
-        layer.setAttribute('aria-hidden', 'true');
-        document.body.append(layer);
-        paint = layer.getContext('2d');
-        const hint = document.createElement('p');
-        hint.className = 'play-hint';
-        hint.setAttribute('aria-hidden', 'true');
-        hint.textContent = fine ? 'Click or Esc to stop' : 'Scroll to stop';
-        document.body.append(hint);
-      }
-      fitLayer();
-      const from = home();
-      ball = { x: from.x, y: from.y, r: from.r, vx: 0, vy: 0, held: true, down: 0, going: null, freeAt: 0 };
-      streak = 0;
-      pace = 1;
-      bar = BAR_WIDE;
-      barWas = mouse.y;
-      show('0');
-      brand.classList.add('is-loose');
-      brand.classList.remove('is-near');
-      root.classList.add('grabbing', 'playing');
-      root.classList.remove('can-grab');
-      before = 0;
-      tick = requestAnimationFrame(step);
-    };
-
-    const letGo = () => {
-      if (!ball || !ball.held) return;
-      ball.held = false;
-      ball.freeAt = performance.now();
-      // However it is let go, it leaves the hand upwards, so there is always
-      // time to get the bar under it for a first bounce.
-      ball.vx = clamp(ball.vx, -520, 520);
-      ball.vy = Math.min(clamp(ball.vy, -1000, 1000), -560);
-      root.classList.remove('grabbing');
-    };
-
-    // Ending the game from wherever it is.
-    const quit = () => {
-      if (!ball) return;
-      letGo();
-      goHome(performance.now());
-    };
-    // A press on the stop that has not yet turned into a drag.
-    let pending = null;
-
-    if (fine) {
-      addEventListener('pointermove', (e) => {
-        const now = performance.now();
-        const dt = Math.max(1, now - mouse.at) / 1000;
-        if (now - mouse.at < 120) {
-          mouse.vx = mouse.vx * 0.5 + ((e.clientX - mouse.x) / dt) * 0.5;
-          mouse.vy = mouse.vy * 0.5 + ((e.clientY - mouse.y) / dt) * 0.5;
-        } else {
-          mouse.vx = 0;
-          mouse.vy = 0;
-        }
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.at = now;
-        mouse.out = false;
-        if (ball || root.classList.contains('zen')) return;
-        if (pending) {
-          // Only a drag picks the stop up; a plain click stays a click on the home link.
-          if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 4) {
-            pending = null;
-            swallow();
-            pickUp();
-          }
-          return;
-        }
-        // The invitation: near the monogram the full stop bobs a couple of times.
-        const at = home();
-        brand.classList.toggle('is-near', reach(at.x, at.y, 56));
-        root.classList.toggle('can-grab', reach(at.x, at.y, at.r + 9));
+    if (matchMedia('(pointer: fine)').matches) {
+      const brand = one('.brand');
+      addEventListener('pointermove', function near(e) {
+        const box = brand.getBoundingClientRect();
+        if (e.clientX > box.right + 160 || e.clientY > box.bottom + 120) return;
+        removeEventListener('pointermove', near);
+        fetchPlay();
       }, { passive: true });
-
-      addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.ctrlKey || root.classList.contains('zen')) return;
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        if (ball) {
-          // Any press while the stop is out ends the game, and goes no further:
-          // the cursor is hidden, so nothing under it should be activated.
-          if (!ball.held) {
-            e.preventDefault();
-            swallow();
-            quit();
-          }
-          return;
-        }
-        const at = home();
-        if (reach(at.x, at.y, at.r + 9)) pending = { x: e.clientX, y: e.clientY };
-      });
-      const release = () => { pending = null; letGo(); };
-      addEventListener('pointerup', release);
-      addEventListener('pointercancel', release);
-      addEventListener('contextmenu', () => { pending = null; quit(); });
-      // Dragging the stop must not start dragging the link it sits in.
-      brand.addEventListener('dragstart', (e) => e.preventDefault());
-      // When the pointer leaves the window the bar goes with it.
-      document.documentElement.addEventListener('pointerleave', () => {
-        mouse.out = true;
-        pending = null;
-        brand.classList.remove('is-near');
-        root.classList.remove('can-grab');
-        letGo();
-      });
     } else {
-      // Touch. The stop is launched by a tap, not by a touch that turns into a
-      // scroll; once it is up, each touch on it keeps it there.
-      addEventListener('click', (e) => {
-        if (ball || root.classList.contains('zen')) return;
-        const now = performance.now();
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.at = now;
-        const at = home();
-        if (!reach(at.x, at.y, 28)) return;
-        e.preventDefault();
-        pickUp();
-        ball.held = false;
-        ball.freeAt = now;
-        ball.vx = e.clientX < at.x ? 140 : -140;
-        ball.vy = -760;
-        root.classList.remove('grabbing');
-      });
-      addEventListener('pointerdown', (e) => {
-        if (!ball || root.classList.contains('zen')) return;
-        const now = performance.now();
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.at = now;
-        if (!reach(ball.x, ball.y, 52)) return;
-        // A touch on the stop never reaches a link underneath, whatever the stop is doing.
-        swallow();
-        if (ball.going || ball.down) return;
-        const dx = clamp((ball.x - e.clientX) * 9, -360, 360);
-        kick(now, 0, 0, 0);
-        ball.vx = dx;
-      });
+      const close = one('.end .mark');
+      if (close) new IntersectionObserver((seen, observer) => { if (seen.some((s) => s.isIntersecting)) { observer.disconnect(); fetchPlay(); } }).observe(close);
     }
-
-    // A press that kicks the full stop or ends the game must not also activate
-    // whatever lies under it. The click that follows is swallowed; if the
-    // browser sends none, the flag clears itself shortly after the press ends.
-    const unswallow = () => {
-      clearTimeout(swallowTimer);
-      swallowTimer = setTimeout(() => { swallowClick = false; }, 400);
-    };
-    const forget = () => {
-      clearTimeout(swallowTimer);
-      swallowClick = false;
-      pending = null;
-    };
-    addEventListener('pointerup', unswallow);
-    addEventListener('pointercancel', unswallow);
-    addEventListener('click', (e) => {
-      if (!swallowClick) return;
-      swallowClick = false;
-      e.preventDefault();
-      e.stopPropagation();
-    }, true);
-    addEventListener('scroll', () => goHome(performance.now()), { passive: true });
-    addEventListener('resize', () => { if (ball) fitLayer(); });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape') quit(); });
-    // If the page is put away mid-game, the game is over and nothing is left armed.
-    addEventListener('blur', () => { forget(); quit(); });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) return;
-      forget();
-      if (ball) { endRun(false); settle(); }
-    });
   }
 
-  // For whoever opens the console.
   console.log(
     "%cHey! I'm Fabio.",
-    'font: 600 16px Georgia, serif; color: #473B8F',
-    '\nSince you are looking under the hood: pick up the full stop in the monogram and throw it, keep it up with the bar, and try steering it back into its place. Also: click the hills, and type "zen".'
+    'font: 300 22px Georgia, serif; color: #6A4FD0',
+    '\nEvery dot on this site is a sentence. Since you are looking under the hood: pick up the full stop in the monogram and throw it, keep it up with the bar, and try steering it back into its place. And type "zen".',
   );
 })();

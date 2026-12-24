@@ -1,0 +1,5 @@
+{{- /* The name of the language is an attribute and not text, so it never leaks into summaries or word counts. */ -}}
+{{- $names := dict "go" "Go" "html" "HTML" "css" "CSS" "bash" "Shell" "sh" "Shell" "shell" "Shell" "json" "JSON" "yaml" "YAML" "yml" "YAML" "toml" "TOML" "js" "JavaScript" "javascript" "JavaScript" "ts" "TypeScript" "typescript" "TypeScript" "sql" "SQL" "ruby" "Ruby" "rb" "Ruby" "diff" "Diff" "text" "Text" -}}
+{{- $lang := lower .Type -}}
+{{- $result := transform.HighlightCodeBlock . -}}
+<div class="code" data-lang="{{ index $names $lang | default (.Type | default "Code") }}">{{ $result.Wrapped }}</div>
