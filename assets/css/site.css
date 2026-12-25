@@ -454,6 +454,8 @@ h1, h2, h3, p { margin: 0; }
 .say.is-lit.is-going { background: color-mix(in srgb, #F1EDFC 86%, var(--foot)); }
 .say:not(.is-lit).is-going { background: color-mix(in srgb, #E3DAFF 16%, var(--foot)); }
 .say.is-shown { opacity: 1; scale: 1; visibility: visible; transition-delay: 0s; }
+/* Low in the window it lies flat, so that it need not cover a title. */
+.say.is-long { max-width: min(54rem, calc(100vw - 2 * var(--gutter))); padding-block: 0.4375rem 0.5rem; }
 /* Beside a post it keeps to its column, clear of the text being read. */
 .say.is-beside { max-width: min(calc(var(--rail) + var(--gap) - 1.75rem), 24rem); }
 .say.is-thing { font: 500 0.9375rem/1.4 var(--sans); }
@@ -518,7 +520,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------- Openers and indexes ---------- */
 
-.opener { position: relative; padding: clamp(2.25rem, 6vw, 5rem) 0 clamp(1.5rem, 3vw, 2.5rem); }
+.opener { position: relative; padding: clamp(2.25rem, min(6vw, 9vh), 5rem) 0 clamp(1.5rem, 3vw, 2.5rem); }
 .opener h1 {
   width: var(--title);
   view-transition-class: title;

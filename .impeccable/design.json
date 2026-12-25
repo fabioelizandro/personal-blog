@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T07:20:53.000Z",
+  "generatedAt": "2026-12-25T08:31:39.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -864,6 +864,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "608bb48ae948f05a0d4d189a29065e8ff6bd9af459f997dc1c7ac160474ffcb2"
+    "digest": "ac2d0e1119e30f002b5345bb89d73267c6f418c38495e4471b49061f8e836d7e"
   }
 }

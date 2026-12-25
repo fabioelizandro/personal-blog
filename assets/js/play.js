@@ -433,7 +433,13 @@
     }, true);
     addEventListener('scroll', () => goHome(performance.now()), { passive: true });
     addEventListener('resize', () => { if (ball) fitLayer(); });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape') quit(); });
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !ball) return;
+      quit();
+      // The press that picked the stop up also focused the link it sits in, and
+      // a key would make that show.
+      if (brand.contains(document.activeElement)) document.activeElement.blur();
+    });
     // If the page is put away mid-game, the game is over and nothing is left armed.
     addEventListener('blur', () => { forget(); quit(); });
     document.addEventListener('visibilitychange', () => {

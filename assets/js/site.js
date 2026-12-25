@@ -267,7 +267,7 @@
     let within = false;
     let queued = false;
     let held = null;
-    let wide = innerWidth;
+    let wide = root.clientWidth;
     // How far down the page the window was last, how much of its top the strip
     // covers, and what turning the phone has done to that.
     let stood = 0;
@@ -297,23 +297,25 @@
       return { at, row, mark, line: rows[mark].findLastIndex((top) => top <= edge + 1), part: (within - begins[mark]) / (ends[mark] - begins[mark]), beyond: edge - within };
     };
     const measure = () => {
-      if (innerWidth !== wide) {
-        const home = trip?.wide === innerWidth && Math.abs(trip.to - stood) < 4 ? trip.from : null;
+      if (root.clientWidth !== wide) {
+        const home = trip?.wide === root.clientWidth && Math.abs(trip.to - stood) < 4 ? trip.from : null;
         const was = turned ?? inSight();
         turned = was && { ...was, home };
         const mine = turned;
         trip = { wide, from: stood, to: NaN };
-        wide = innerWidth;
+        wide = root.clientWidth;
         // The code is wrapped anew a moment later, and it all stays there
         // through that too.
         setTimeout(() => { if (turned === mine) turned = null; }, 400);
       }
       const boxes = marks.map((mark) => [...rangeOf(mark).getClientRects()]);
+      const before = [...begins, ...ends];
       begins = boxes.map((of) => (of.length ? of[0].top + scrollY : 0));
       ends = boxes.map((of) => (of.length ? of.at(-1).bottom + scrollY : 0));
       rows = marks.map((mark) => (mark.element ? all('.line', mark.element).map((line) => line.getBoundingClientRect().top + scrollY) : []));
       roof = strip?.offsetHeight ?? 0;
-      if (turned) {
+      // A wide window can change its width and leave every line where it was.
+      if (turned && [...begins, ...ends].some((y, i) => Math.abs(y - before[i]) > 1)) {
         const { mark, line, part, beyond, home } = turned;
         let edge = rows[mark][line] ?? begins[mark] + part * (ends[mark] - begins[mark]) + beyond;
         // Within a sentence, from the start of a line.
@@ -327,7 +329,7 @@
     };
     const follow = () => {
       queued = false;
-      if (innerWidth !== wide) { measure(); return; }
+      if (root.clientWidth !== wide) { measure(); return; }
       const tall = innerHeight;
       const left = root.scrollHeight - tall - scrollY;
       // The eye is a third of the way down the window. It starts at the top,
@@ -466,6 +468,7 @@
       addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(follow); } }, { passive: true });
       arrival.then(() => {
         new ResizeObserver(measure).observe(prose);
+        addEventListener('resize', () => { if (root.clientWidth !== wide) measure(); });
         document.fonts?.ready.then(measure);
       });
     }
@@ -702,10 +705,15 @@
     // Where the name of the section is just above the dot, it stays in sight.
     const name = one('.stave-name', dot.closest('.stave') || say)?.getBoundingClientRect();
     const top = name && name.bottom < y && y - reach - name.top < 48 && left < name.right ? name.top - 4 : y - reach;
-    const above = below ? y + reach + height > innerHeight - 8 : top - height > 8;
+    const above = below ? short() > 0 : top - height > 8;
     say.style.translate = `${left}px ${above ? top - height : y + reach}px`;
     say.style.setProperty('--ox', `${x - left}px`);
     say.style.setProperty('--oy', above ? '100%' : '0%');
+  };
+  // How much of the words would hang out of the window, if they opened below.
+  const short = () => {
+    const box = picked.dot.getBoundingClientRect();
+    return Math.ceil(box.top + box.height / 2 + picked.reach + say.offsetHeight + (say.classList.contains('is-long') ? 5 : 8) - innerHeight);
   };
   // As wide as its longest line, and no wider.
   const fit = () => {
@@ -776,7 +784,18 @@
         say.append(go);
       }
       say.hidden = false;
+      say.classList.remove('is-long');
       fit();
+      // Low in the window there may still be room below for longer lines. For
+      // the keyboard the page makes room.
+      if (mine.under && short() > 0) {
+        if (by === 'keys') scrollBy({ top: short(), behavior: 'instant' });
+        else {
+          say.classList.add('is-long');
+          fit();
+          if (short() > 0) { say.classList.remove('is-long'); fit(); }
+        }
+      }
       place();
       say.classList.add('is-shown');
       say.style.pointerEvents = '';
