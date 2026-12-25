@@ -976,7 +976,7 @@
         } catch {
           getSelection().selectAllChildren(code);
           copy.textContent = 'Selected';
-          whisper('Selected. Press Ctrl or Cmd and C to copy.');
+          whisper(matchMedia('(pointer: coarse)').matches ? 'Selected. Hold your finger on it to copy.' : 'Selected. Press Ctrl or Cmd and C to copy.');
         }
         clearTimeout(copyTimer);
         copyTimer = setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
