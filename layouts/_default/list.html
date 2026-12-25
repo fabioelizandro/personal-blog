@@ -1,7 +1,7 @@
 {{ define "main" }}
 <header class="opener">
     <h1>{{ partial "title.html" . }}</h1>
-    <p class="note" aria-hidden="true">{{ partial "score/key.html" .RegularPagesRecursive }} <span class="hint-ask">Pick one to read it.</span></p>
+    <p class="note is-key" aria-hidden="true"><span>{{ partial "score/key.html" .RegularPagesRecursive }} <span class="hint-ask">Pick one to read it.</span></span> <span class="hint-keys">Left and right arrows go through the sentences. Enter reads from there.</span></p>
 </header>
 {{ partial "by-year.html" .RegularPagesRecursive }}
 {{ end }}

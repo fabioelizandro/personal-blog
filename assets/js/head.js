@@ -59,10 +59,8 @@
   const TITLE = '[style*="title-"]';
   const isTitle = (element) => /^title/.test(element.style.viewTransitionName || element.dataset.name);
   const lines = (title) => Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight));
-  // On the way back to a list a title may have to break elsewhere, so it goes
-  // word by word, as far as both pages break it in the same places. What comes
-  // after goes and comes with the text, and no word crosses another. Says which
-  // line each word is on. Words that must stay together count as one.
+  // On the way back to a list, which may set a title in fewer lines, it goes word
+  // by word. Says which line each is on. Words that must stay together count as one.
   let apart = [];
   const setApart = (title) => {
     const name = title.style.viewTransitionName;
@@ -218,16 +216,25 @@
     root.classList.toggle('lifted', Boolean(lifted));
     leaveBehind((element) => isTitle(element) && (element.style.viewTransitionName !== name || (!Array.isArray(long) && lines(element) !== long) || element.closest('.end')));
     const back = Array.isArray(long) && [...document.querySelectorAll(TITLE)].find((element) => element.style.viewTransitionName === name);
+    // It goes whole, its lines folding into one another, or not at all: where a
+    // line would have to be taken apart, its words would cross.
+    let folds = [];
     if (back) {
-      let same = true;
-      setApart(back).forEach(({ word, line }, i) => {
-        same &&= line === long[i];
-        if (!same) word.style.viewTransitionName = 'none';
-      });
-      root.classList.toggle('in-part', !same);
+      const words = setApart(back);
+      const whole = words.length === long.length && words.every(({ line }, i) => !i || line === words[i - 1].line || long[i] !== long[i - 1]);
+      if (!whole) for (const { word } of words) word.style.viewTransitionName = 'none';
+      else folds = words.map(({ word, line }, i) => ({ name: word.style.viewTransitionName, down: (long[i] - line) * 1.04 * parseFloat(getComputedStyle(back).fontSize) })).filter(({ down }) => down);
+      root.classList.toggle('folds', folds.length > 0);
     }
     moving(change);
     change.ready.then(() => {
+      // A line that moves up beside another first goes to the end of it, and only
+      // then up: what holds it down follows it at first, and lets go late.
+      for (const { name, down } of folds) {
+        const hold = (y, duration, easing) => root.animate({ translate: ['0 0', `0 ${y}px`] }, { duration, easing, composite: 'add', fill: 'both', pseudoElement: `::view-transition-group(${name})` });
+        hold(down, 300, 'cubic-bezier(0.25, 0.1, 0.1, 1)');
+        hold(-down, 390, 'cubic-bezier(0.75, 0, 0.3, 1)');
+      }
       // The new text waits for a title or a score on its way to its place.
       const goes = (what) => document.getAnimations().some((a) => a.effect.pseudoElement?.startsWith(`::view-transition-group(${what}`));
       root.classList.toggle('carries', goes('title') || goes('row'));
@@ -239,7 +246,7 @@
       if (root.classList.contains('gathering')) root.classList.add('gathered');
       if (stands) end.classList.remove('is-ground');
       stands = false;
-      root.classList.remove('carries', 'in-part', 'gathering', 'titled', 'lifted', 'growing');
+      root.classList.remove('carries', 'folds', 'gathering', 'titled', 'lifted', 'growing');
     });
   });
 

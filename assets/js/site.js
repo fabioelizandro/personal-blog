@@ -84,8 +84,7 @@
       const moon = one('svg', button).getBoundingClientRect();
       const x = moon.left + moon.width / 2;
       const y = moon.top + moon.height / 2;
-      // A little past the far corner, for the circle slows down as it gets there.
-      const reach = 1.12 * Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       root.classList.add('is-turning');
       const turn = document.startViewTransition(turnTheme);
       latest = turn;
@@ -106,7 +105,7 @@
         if (backwards) { untheme(); turn.skipTransition(); return; }
         circle = root.animate(
           { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
-          { duration: 680, easing: 'cubic-bezier(0.4, 0, 0.1, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
+          { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.5, 0.85)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
         );
         circle.onfinish = () => { if (backwards) untheme(); turning = null; turn.again = null; };
       }).catch(() => {});
@@ -341,6 +340,22 @@
       follow();
     };
 
+    // On its way to a place the page gives way to whoever scrolls.
+    const yields = () => {
+      let far = 0;
+      const stop = (e) => {
+        far += e.type === 'wheel' ? Math.abs(e.deltaY) : 8;
+        if (far < 8) return;
+        done();
+        held = null;
+        scrollTo({ top: scrollY, behavior: 'instant' });
+      };
+      const done = () => { for (const kind of ['wheel', 'touchmove']) removeEventListener(kind, stop); };
+      for (const kind of ['wheel', 'touchmove']) addEventListener(kind, stop, { passive: true });
+      addEventListener('scrollend', done, { once: true });
+      setTimeout(done, 2500);
+    };
+
     // Where the reader last stayed for a while is where they are reading. Where
     // the page stands as they leave may only be the way out: up to the menu, or
     // down past the rest of it to the foot.
@@ -366,9 +381,12 @@
       resting = setTimeout(() => { stay(); since = null; }, WHILE);
     };
     const nearEnd = (mark) => mark >= marks.length - 3;
+    const nameOf = (mark) => {
+      const within = firsts.findLastIndex((first) => first <= mark);
+      return within > 0 ? one('.stave-name', staves[0][within]).textContent : '';
+    };
     const keepable = () => {
-      const within = firsts.findLastIndex((first) => first <= stayed.at);
-      return { at: stayed.at, row: stayed.row, in: within > 0 ? one('.stave-name', staves[0][within]).textContent : '' };
+      return { at: stayed.at, row: stayed.row, says: marks[stayed.at].text.slice(0, 60), in: nameOf(stayed.at) };
     };
     const show = (next) => {
       const low = Math.min(at < 0 ? 0 : at, next);
@@ -414,7 +432,7 @@
       named = mark >= 0 ? { mark, section: i } : null;
       if (i >= 0) hold(mark);
     };
-    all('.stave-name', piece).forEach((link) => link.addEventListener('click', () => toSection(decodeURIComponent(link.hash.slice(1)))));
+    all('.stave-name', piece).forEach((link) => link.addEventListener('click', () => { toSection(decodeURIComponent(link.hash.slice(1))); yields(); }));
 
     // Going to a sentence: it is brought to the eye and lit for a moment, and
     // the keyboard goes on from there.
@@ -425,6 +443,7 @@
       const top = place.getBoundingClientRect().top + scrollY - innerHeight * 0.32;
       scrollTo({ top, behavior: quick || still.matches ? 'instant' : 'smooth' });
       hold(index, line);
+      if (!quick) yields();
     };
     goTo = (index, quick, line) => {
       const mark = marks[index];
@@ -446,11 +465,27 @@
         }, 4000);
       }
     };
-    const stopped = (memory.get('fe-stops') || {})[path];
+    // The place someone left, found again by its words: a piece may have been
+    // edited since, and the same number would be another sentence. Without the
+    // words, its section.
+    const lastTime = (memory.get('fe-stops') || {})[path];
+    const stoppedAt = () => {
+      if (!lastTime) return -1;
+      const same = (mark) => mark?.text.startsWith(lastTime.says);
+      if (same(marks[lastTime.at])) return lastTime.at;
+      const words = marks.findIndex(same);
+      return words < 0 ? firsts[(staves[0] || []).findIndex((stave) => one('.stave-name', stave).textContent === lastTime.in)] ?? -1 : words;
+    };
+    const leftAt = stoppedAt();
+    const stopped = leftAt < 0 ? null : { ...lastTime, at: leftAt, in: nameOf(leftAt) };
     // The line of a listing, for whoever comes back to the place they left.
     const lineOf = (index) => (stopped?.at === index ? stopped.row : 0);
-    const fromAddress = (quick) => {
+    const markAsked = () => {
       const mark = Number(/^#s(\d+)$/.exec(location.hash)?.[1]);
+      return stopped && mark === lastTime.at + 1 ? stopped.at + 1 : mark;
+    };
+    const fromAddress = (quick) => {
+      const mark = markAsked();
       if (mark) goTo(mark - 1, quick, quick ? lineOf(mark - 1) : 0);
       else if (location.hash) toSection(asked());
       return Boolean(mark);
@@ -460,7 +495,7 @@
     // and the code is wrapped, until the reader moves.
     const settle = () => {
       const id = asked();
-      const mark = Number(/^s(\d+)$/.exec(id)?.[1]);
+      const mark = markAsked();
       if (marks[mark - 1]) bring(mark - 1, true, lineOf(mark - 1));
       else { document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }); toSection(id); }
     };
@@ -478,7 +513,7 @@
       document.fonts?.ready.then(() => requestAnimationFrame(again));
     }
     // The place someone stopped at is theirs, and not for the address they share.
-    if (sent && stopped && location.hash === `#s${stopped.at + 1}`) history.replaceState(history.state, '', path);
+    if (sent && stopped && location.hash === `#s${lastTime.at + 1}`) history.replaceState(history.state, '', path);
     // A piece barely begun or nearly done is not something to come back to.
     const keep = () => {
       if (!stayed) return;
@@ -489,7 +524,7 @@
     };
     addEventListener('pagehide', keep);
     document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
-    if (resume && stopped?.at < marks.length) {
+    if (resume && stopped) {
       offer(resume, '', stopped);
       resume.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest('a')) return;
@@ -506,7 +541,9 @@
         const long = marks.map((mark) => mark.element?.textContent.length ?? mark.to - mark.from);
         const sum = (of) => of.reduce((all, one) => all + one, 0);
         const minutes = Math.round(says.dataset.minutes * sum(long.slice(Math.max(0, at))) / sum(long));
-        says.textContent = nearEnd(at) ? '' : `, about ${minutes > 1 ? `${minutes}\u00a0minutes` : 'a\u00a0minute'} from the end`;
+        const span = `about ${minutes > 1 ? `${minutes}\u00a0minutes` : 'a\u00a0minute'}`;
+        says.textContent = nearEnd(at) ? '' : `, ${span} from the end`;
+        one('.left-aloud', contents).textContent = nearEnd(at) ? '' : `${span[0].toUpperCase()}${span.slice(1)} left`;
       };
       // It opens from the strip, wherever the strip is, and scrolls where it is
       // longer than the room below. Only where there is hardly any does the strip
@@ -661,9 +698,10 @@
     for (const [other, off] of beside) other.style.setProperty('--push', `${Math.sign(off) * room * spread(Math.abs(off) - 1) + push * (off < 0 ? 1 : spread(off))}px`);
     dot.classList.add('is-picked');
     // Its words open on the side the pointer came from, never in its way, and
-    // stay on that side while it goes along a row. With the keyboard they keep
-    // clear of the title it is on.
-    if (by !== 'mouse') under = thread;
+    // stay on that side while it goes along a row. In a list they keep clear of
+    // the title the row belongs to, just above it.
+    if (thread) under = true;
+    else if (by !== 'mouse') under = false;
     else if (line !== lineBefore) under = drift < -2;
     const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 13, address: score.dataset.score };
     picked = mine;

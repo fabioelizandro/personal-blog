@@ -48,7 +48,7 @@
        one is as large as the line is long. */ -}}
 {{- $several := gt (len .rows) 1 -}}
 {{- $height := sub $foot (add 206 (mul (len $lines) $body 1.05)) -}}
-{{- $units := 0.0 }}{{ range (index .rows 0).marks }}{{ $units = add $units .size 0.2 }}{{ end -}}
+{{- $units := 0.0 }}{{ range (index .rows 0).marks }}{{ $units = add $units .size (cond .last 0.5 0.2) }}{{ end -}}
 {{- $em := cond $several (math.Min 42 (div $height (mul 1.7 (len .rows)))) (math.Min (math.Max 46 (div (mul 0.98 (sub $right $left)) (math.Max 11 $units))) (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
 {{- $step := mul $em 1.7 -}}
 {{- $foot = sub $foot (div $em 2) -}}
@@ -59,7 +59,7 @@
     {{- $wide := math.Max 4 (mul .size $em) -}}
     {{- if and (not $several) (gt (add $x $wide) $right) }}{{ $x = $left }}{{ $row = add $row 1 }}{{ end -}}
     {{- if lt $x 1200 }}{{ $placed = $placed | append (merge . (dict "x" $x "row" $row "wide" $wide)) }}{{ end -}}
-    {{- $x = add $x $wide (mul $em 0.2) -}}
+    {{- $x = add $x $wide (mul $em (cond .last 0.5 0.2)) -}}
   {{- end -}}
 {{- end -}}
 {{- range $placed -}}

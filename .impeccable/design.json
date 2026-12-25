@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T05:43:43.000Z",
+  "generatedAt": "2026-12-25T06:10:01.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -675,7 +675,7 @@
       },
       {
         "name": "turn",
-        "value": "0.68s cubic-bezier(0.4, 0, 0.1, 1)",
+        "value": "0.42s cubic-bezier(0.5, 0, 0.5, 0.85)",
         "purpose": "The circle that turns the theme."
       },
       {
@@ -712,6 +712,10 @@
       {
         "name": "margin",
         "value": "64rem"
+      },
+      {
+        "name": "pair",
+        "value": "80rem"
       }
     ]
   },
@@ -834,12 +838,12 @@
       },
       {
         "name": "The Where They Read Rule",
-        "body": "The place kept is the last one where the reader stayed for a second and a half, not where the page stood as they left: whoever scrolls up to the menu or down to the foot has not read what went by. A post is done with only when someone has read their way to its end. In a listing the line of code is kept too, and a phone turned on its side stays at that line.",
+        "body": "The place kept is the last one where the reader stayed for a second and a half, not where the page stood as they left: whoever scrolls up to the menu or down to the foot has not read what went by. A post is done with only when someone has read their way to its end. It is found again by its words, and failing them by its section, so it still holds when the post has been edited since. In a listing the line of code is kept too, and a phone turned on its side stays at that line.",
         "section": "motion"
       },
       {
         "name": "The In Sight Rule",
-        "body": "Between pages only what is on the screen travels, one title goes with the reader. On the way into a post it is broken into the lines it will have there before it sets off. On the way back to a list it goes word by word, as far as both pages break it in the same places, and the rest of it goes and comes with the text, so no word crosses another. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll, though not the pixel or two that a finger at rest on a trackpad sends. The second half of a double press does nothing. What was pressed looks pressed until the next page is there: on a slow line a title takes its colour and its full stop, and the words by a dot stay open and grow lighter.",
+        "body": "Between pages only what is on the screen travels, one title goes with the reader. On the way into a post it is broken into the lines it will have there before it sets off. On the way back to a list it goes whole and word by word, its lines folding into one another so that no word crosses another; where a line would have to be taken apart it stays behind and changes with the text. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll, though not the pixel or two that a finger at rest on a trackpad sends. A jump within a post gives way to a scroll too. The second half of a double press does nothing. What was pressed looks pressed until the next page is there: on a slow line a title takes its colour and its full stop, and the words by a dot stay open and grow lighter.",
         "section": "motion"
       }
     ],
@@ -860,6 +864,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "87a33a56d101658140effc03256d4d2acf0035b7a9efc5a752b635d25fffccb1"
+    "digest": "484d6e69f92517063792dfc40975ae65a72a928adc278f56a33aa4a1b36cdd7e"
   }
 }

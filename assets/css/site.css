@@ -14,6 +14,7 @@
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; font-display: swap; src: url("/fonts/jetbrains-mono.woff2") format("woff2"); }
 @font-face { font-family: "Display Fallback"; src: local("Georgia"); ascent-override: 117.7%; descent-override: 30.8%; line-gap-override: 0%; }
 @font-face { font-family: "Text Fallback"; src: local("Georgia"); size-adjust: 107%; ascent-override: 110%; descent-override: 28.8%; line-gap-override: 0%; }
+@font-face { font-family: "Text Fallback"; font-style: italic; src: local("Georgia Italic"), local("Georgia-Italic"); size-adjust: 98.7%; ascent-override: 119.2%; descent-override: 31.2%; line-gap-override: 0%; }
 @font-face { font-family: "Display Android"; src: local("Noto Serif"), local("NotoSerif"); size-adjust: 93.5%; ascent-override: 125.9%; descent-override: 32.9%; line-gap-override: 0%; }
 @font-face { font-family: "Text Android"; src: local("Noto Serif"), local("NotoSerif"); size-adjust: 98.6%; ascent-override: 119.4%; descent-override: 31.2%; line-gap-override: 0%; }
 @font-face { font-family: "Sans Fallback"; src: local("Arial"); size-adjust: 101.7%; ascent-override: 98.3%; descent-override: 29.8%; line-gap-override: 0%; }
@@ -361,8 +362,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .hint { display: none; color: var(--ink-2); font: 400 0.9375rem/1.5 var(--sans); }
 .js .hint { display: block; }
-.hint-keys, :is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint > :first-child { display: none; }
-:is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint-keys { display: inline; }
+.hint-keys, :is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint > :first-child, .js main:has(.index .title-link:focus-visible) .is-key > :first-child { display: none; }
+:is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint-keys, .js main:has(.index .title-link:focus-visible) .hint-keys { display: inline; }
 :is(.rail, .contents) .hint { margin-top: 1.5rem; text-wrap: balance; }
 .rail .hint { max-width: var(--rail); }
 
@@ -432,6 +433,8 @@ h1, h2, h3, p { margin: 0; }
   /* The ground of the end of a page: darker than the dots by day and by night,
      so that it stands before them and is never taken for one. */
   background: var(--foot);
+  /* It cuts the dots it lies over cleanly, as the reader's dot does. */
+  box-shadow: 0 0 0 3px var(--edge, var(--ground));
   color: #F1EDFC;
   font: 400 1rem/1.45 var(--serif);
   text-wrap: pretty;
@@ -443,7 +446,7 @@ h1, h2, h3, p { margin: 0; }
   visibility: hidden;
 }
 /* On the ground of the end it is the other way round. */
-.say.is-lit { background: #F1EDFC; color: var(--foot); }
+.say.is-lit { --edge: var(--foot); background: #F1EDFC; color: var(--foot); }
 .say.is-lit.is-going { background: color-mix(in srgb, #F1EDFC 86%, var(--foot)); }
 .say:not(.is-lit).is-going { background: color-mix(in srgb, #E3DAFF 16%, var(--foot)); }
 .say.is-shown { opacity: 1; scale: 1; visibility: visible; transition-delay: 0s; }
@@ -551,6 +554,7 @@ h1, h2, h3, p { margin: 0; }
 .page-lost .opener .stop { position: relative; display: inline-block; translate: var(--far) -0.05em; color: var(--reader); -webkit-text-stroke: 0.05em var(--ground); paint-order: stroke; }
 .page-lost .opener .stop::before { content: "."; content: "." / ""; position: absolute; z-index: -1; inset: 0; color: var(--accent); -webkit-text-stroke: 0.12em var(--accent); }
 .note { max-width: 32em; color: var(--ink-2); text-wrap: balance; }
+.note.is-key { max-width: none; font: 400 0.9375rem/1.5 var(--sans); }
 main > .index { padding-left: var(--hang); border-top: 1px solid var(--line); }
 .year { display: grid; gap: 0.5rem var(--gap); padding: 1.125rem 0 3rem; border-top: 1px solid var(--line); }
 .year h2 { color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); font-variant-numeric: tabular-nums; }
@@ -720,7 +724,7 @@ html:not(.js) .strip { display: none; }
 .prose blockquote p:last-child { margin-bottom: 0; }
 .prose blockquote .attribution { color: var(--ink-2); font: 500 0.9375rem/1.4 var(--sans); letter-spacing: 0; }
 
-.prose img { display: block; max-width: 100%; height: auto; margin: 2.25em 0; border-radius: 0.375rem; }
+.prose img { display: block; max-width: 100%; height: auto; margin: 2.25em 0; border-radius: 0.375rem; background: var(--fill); }
 .prose table { display: block; width: 100%; margin: 2em 0; overflow-x: auto; border-collapse: collapse; font: 400 1rem/1.5 var(--sans); font-variant-numeric: tabular-nums; }
 .prose :is(th, td) { padding: 0.625rem 1.5rem 0.625rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .prose :is(th, td):last-child { padding-right: 0; }
@@ -739,6 +743,10 @@ html:not(.js) .strip { display: none; }
 .code .highlight { margin: 0; }
 .code pre { margin: 0; padding: 0 0 1.375rem var(--gutter); overflow-x: auto; font: 400 0.8125rem/1.7 var(--mono); tab-size: var(--tab); scrollbar-width: thin; scrollbar-color: var(--mark-soft) transparent; }
 .prose pre:focus-visible { outline-offset: -2px; }
+/* The ring goes around the whole listing, where the fade cannot take a part of it. */
+.code:has(pre:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.code:has(pre:focus-visible) pre { outline: none; }
+@media (min-width: 46rem) { .code:has(pre:focus-visible) { outline-offset: 2px; } }
 /* Where a line goes on out of sight it fades, until its end is reached. */
 .code.is-over pre { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent); animation: fade-out linear both; animation-timeline: scroll(self inline); }
 .code pre code { display: inline-block; min-width: 100%; padding: 0 var(--gutter) 0 0; background: none; font: inherit; }
@@ -824,7 +832,13 @@ html:not(.js) .strip { display: none; }
 .onward .is-thread { margin-top: 1.125rem; font-size: 0.5rem; }
 @media (min-width: 64rem) {
   .onward { grid-template-columns: var(--rail) minmax(0, 1fr); align-items: baseline; }
-  .onward ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+}
+@media (min-width: 80rem) {
+  .onward ul { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); gap: 0 var(--gap); }
+  /* What belongs together stands on one line across the two. */
+  .onward li { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
+  .onward-desc { grid-row: 3; }
+  .onward .is-thread { grid-row: 4; }
   /* Two titles side by side still break as they do on their own pages. */
   .onward-title { font-size: clamp(1.25rem, (var(--column) - var(--gap)) / 2 / 15.05, 1.75rem); }
 }
@@ -922,7 +936,7 @@ html:not(.js) .strip { display: none; }
   ::view-transition-old(root), ::view-transition-old(*):only-child { animation-duration: 0.12s; }
   ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: var(--wait, 0.1s); animation-fill-mode: both; }
   .carries { --wait: 0.2s; }
-  .carries.in-part { --wait: 0.25s; }
+  .carries.folds { --wait: 0.25s; }
   .gathering { --wait: 0.26s; }
   .gathering.titled { --wait: 0.32s; }
   .growing { --wait: 0.27s; }
@@ -932,7 +946,6 @@ html:not(.js) .strip { display: none; }
   html:not(.lifted)::view-transition-old(.title) { opacity: 0; animation: none; }
   html:not(.lifted)::view-transition-new(.title) { animation: none; }
   html::view-transition-old(.title):only-child { animation: gone 0.12s ease both; }
-  html.in-part::view-transition-old(.title):only-child { animation-duration: 0.07s; }
   html::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.1s) var(--settle) both; }
   /* A row is one set of dots, and takes the shape it will have as it sets off. */
   ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.08s; }
@@ -993,7 +1006,7 @@ html:not(.js) .strip { display: none; }
   /* The last full stop rises and grows into the ground of what comes next. */
   @supports (animation-timeline: view()) {
     .end { animation: grow linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
-    .end-inner { animation: surface linear both; animation-timeline: view(); animation-range: entry 25% entry 60%; }
+    .end-inner { animation: surface linear both; animation-timeline: view(); animation-range: entry 8% entry 34%; }
   }
 
   .contents { transition: clip-path 0.4s var(--settle), overlay 0.4s allow-discrete, display 0.4s allow-discrete; clip-path: inset(0 0 100%); }
