@@ -12,7 +12,7 @@
     <p class="meta"><time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "2 January 2006" }}</time> <span>{{ $p.ReadingTime }} min read</span>{{ if $p.Draft }} <span class="tag">Draft</span>{{ end }}</p>
     {{ with $p.Description }}<p class="entry-desc">{{ . | markdownify }}</p>{{ end }}
     <p class="resume" hidden><a href="{{ $p.RelPermalink }}">Continue from <span></span></a></p>
-    {{ if .lead }}<p class="hint" aria-hidden="true"><span>{{ partial "score/key.html" .key }} Pick one to read it.</span> <span class="hint-keys">Left and right arrows go through the sentences. Enter reads from there.</span></p>{{ end }}
+    {{ if .lead }}<p class="hint" aria-hidden="true"><span>{{ partial "score/key.html" .key }} <span class="hint-ask">Pick one to read it.</span></span> <span class="hint-keys">Left and right arrows go through the sentences. Enter reads from there.</span></p>{{ end }}
     <div class="entry-score">
         {{ if .lead }}{{ partial "score/score.html" (dict "page" $p "class" "is-poster" "travels" $slug) }}{{ end }}
         {{ partial "score/line.html" (dict "page" $p "class" "is-passage") }}

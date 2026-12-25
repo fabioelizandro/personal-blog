@@ -111,7 +111,7 @@
       if (!ball || ball.going || ball.held) return;
       endRun(false);
       show('');
-      ball.going = { x: ball.x, y: ball.y, r: ball.r, at: now, ms: 760 };
+      ball.going = { x: ball.x, y: ball.y, r: ball.r, at: now, ms: 460 };
     };
 
     const kick = (now, dx, lift, carry) => {
@@ -143,7 +143,7 @@
         const from = ball.going;
         const to = home();
         const p = Math.min(1, (now - from.at) / from.ms);
-        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        const e = 1 - (1 - p) ** 3;
         const a = 1 - e;
         const mx = (from.x + to.x) / 2;
         const my = Math.min(from.y, to.y) - 80;

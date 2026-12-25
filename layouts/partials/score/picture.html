@@ -67,7 +67,7 @@
   {{- $x := int .x }}{{ $wide := int (math.Round .wide) -}}
   {{- if in (slice "c" "g") .kind -}}
     {{- /* A bar or a square: a dot in each corner, and two blocks between them. */ -}}
-    {{- $high := int (math.Round (cond (eq .kind "c") (mul $em 0.85) (mul .wide 0.78))) -}}
+    {{- $high := int (math.Round (cond (eq .kind "c") (mul $em 0.85) .wide)) -}}
     {{- $round := int (cond (eq .kind "c") $high (math.Max 4 (mul $em 0.48))) -}}
     {{- $top := int (sub $middle (div $high 2.0)) -}}
     {{- $corner := $dot.Resize (printf "%dx%d" $round $round) -}}

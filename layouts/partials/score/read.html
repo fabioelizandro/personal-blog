@@ -51,7 +51,7 @@
   {{- else if eq .type "code" -}}
     {{- $marks = $marks | append (dict "kind" "c" "size" (add 0.9 (mul 0.16 (math.Min .lines 40))) "last" true) -}}
   {{- else if eq .type "picture" -}}
-    {{- $marks = $marks | append (dict "kind" "g" "size" 1.5 "last" true) -}}
+    {{- $marks = $marks | append (dict "kind" "g" "size" 1.3 "last" true) -}}
   {{- else -}}
     {{- $sentences := split (replaceRE `([.?!…]["”’')\]]*)\s+` "$1\u241e" .text) "\u241e" -}}
     {{- range $i, $_ := $sentences -}}

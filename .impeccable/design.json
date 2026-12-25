@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T03:37:23.000Z",
+  "generatedAt": "2026-12-25T04:35:26.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -839,7 +839,7 @@
       },
       {
         "name": "The In Sight Rule",
-        "body": "Between pages only what is on the screen travels, one title goes with the reader, broken into the lines it will have where it arrives, and one that cannot keep its lines fades with the text around it. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.",
+        "body": "Between pages only what is on the screen travels, one title goes with the reader, broken into the lines it will have where it arrives, and one that cannot keep its lines fades with the text around it. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll. The second half of a double press does nothing.",
         "section": "motion"
       }
     ],
@@ -860,6 +860,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "05dd2e7c236c5bf203739ce39149e7d43e3d75ef18053385e4d306ebfcc4fc0b"
+    "digest": "f24f7025b7365674d62be4ee44219ac797a88e10e1131ea7790d08f6c34416f8"
   }
 }

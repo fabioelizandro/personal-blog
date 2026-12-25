@@ -50,7 +50,6 @@
     const dark = isDark();
     switches.forEach((button) => {
       const words = one('span', button);
-      button.classList.toggle('is-dark', dark);
       if (words) words.textContent = dark ? 'Light theme' : 'Dark theme';
       button.title = `Switch to ${dark ? 'light' : 'dark'} theme`;
       button.setAttribute('aria-label', button.title);
@@ -127,10 +126,11 @@
     const wide = em * (dot.closest('.is-strip') ? 0.5 + d / 2 : d);
     const small = dot.closest('.is-contents, .is-strip, .is-thread');
     // Beside or above its text a listing is long enough to be gone along.
-    const least = isThing(dot) && dot.closest('.is-contents, .is-strip') ? 30 : 0;
+    const least = isBar(dot) && dot.closest('.is-contents, .is-strip') ? 30 : 0;
     return { wide: Math.max(least, wide), halo: (small ? 3.5 : em * 0.45) + 5.5 };
   };
   const isThing = (dot) => /\b[cg]\b/.test(dot.className);
+  const isBar = (dot) => /\bc\b/.test(dot.className);
   // The reader's dot, put on a sentence or taken off it. The dots on its line
   // make room, each a little less than the one before, so that they stay apart.
   // Near the start of a line those on the right give the rest, for a line begins
@@ -314,8 +314,8 @@
       // Whoever has just asked for a place is there, until they move on.
       if (held && held.y !== null && Math.abs(scrollY - held.y) > 4) held = null;
       if (held) next = held.mark;
-      // On a listing or a picture the reader's dot goes along as they do.
-      if (marks[next]?.element) {
+      // On a listing the reader's dot goes along as they do.
+      if (scores[0] && isBar(scores[0][next])) {
         const along = Math.max(0, Math.min(1, (line - begins[next]) / (ends[next] - begins[next])));
         for (const dots of scores) dots[next].style.setProperty('--along', seatOn(dots[next], along).toFixed(3));
       }
@@ -504,6 +504,14 @@
     }
 
     if (contents) {
+      // How long it is to the end from here, by the length of what is left.
+      const toGo = () => {
+        const says = one('.to-go', contents);
+        const long = marks.map((mark) => mark.element?.textContent.length ?? mark.to - mark.from);
+        const sum = (of) => of.reduce((all, one) => all + one, 0);
+        const minutes = Math.round(says.dataset.minutes * sum(long.slice(Math.max(0, at))) / sum(long));
+        says.textContent = nearEnd(at) ? '' : `, about ${minutes > 1 ? `${minutes}\u00a0minutes` : 'a\u00a0minute'} from the end`;
+      };
       // It opens from the strip, wherever the strip is, and scrolls where it is
       // longer than the room below. Only where there is hardly any does the strip
       // go to the top of the window first, and back again if nothing was chosen.
@@ -515,6 +523,7 @@
           before = null;
           return;
         }
+        toGo();
         const { top, bottom } = strip.getBoundingClientRect();
         if (innerHeight - bottom < 240 && top > 0) {
           before = scrollY;
@@ -587,9 +596,10 @@
     const width = say.offsetWidth;
     const height = say.offsetHeight;
     // It keeps to the edge the dots stand on, clear of names set beside them.
-    const edge = dot.closest('[data-score]').querySelector('.marks').getBoundingClientRect().left;
-    // Beside a post it stops short of the text.
-    const far = dot.closest('.rail') ? prose.getBoundingClientRect().left - 24 : root.clientWidth - edge;
+    const score = dot.closest('[data-score]');
+    const edge = one('.marks', score).getBoundingClientRect().left;
+    // Beside a post it stops short of the text, and elsewhere at the end of the page.
+    const far = dot.closest('.rail') ? prose.getBoundingClientRect().left - 24 : score.parentElement.getBoundingClientRect().right;
     const left = Math.max(edge, Math.min(far - width, x - width / 2));
     // Where the name of the section is just above the dot, it stays in sight.
     const name = one('.stave-name', dot.closest('.stave') || say)?.getBoundingClientRect();
@@ -879,22 +889,28 @@
   }
 
   /* ---------- Links to a section ----------
-     A heading is a link to itself, and pressing it copies the address. A finger
-     may come down on one by chance, so the first touch only says what the second
-     will do. */
+     A heading is a link to itself, and pressing it copies the address and leaves
+     the reader where they are. A finger may come down on one by chance, so the
+     first touch only says what the second will do. */
   let touched = null;
   document.addEventListener('click', async (e) => {
     const anchor = e.target instanceof Element && e.target.closest('.anchor');
     if (!anchor || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
     if (hand === 'touch' && e.detail && touched !== anchor) {
-      e.preventDefault();
       touched = anchor;
       setTimeout(() => { touched = null; }, 3200);
       whisper('Tap again to copy a link to this section');
       return;
     }
     touched = null;
-    try { await navigator.clipboard.writeText(anchor.href); whisper('Link to this section copied'); } catch { whisper('The link to this section is in the address bar'); }
+    try {
+      await navigator.clipboard.writeText(anchor.href);
+      whisper('Link to this section copied');
+    } catch {
+      history.replaceState(history.state, '', anchor.hash);
+      whisper('The link to this section is in the address bar');
+    }
   });
 
   /* ---------- Things to find ---------- */

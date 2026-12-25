@@ -17,15 +17,16 @@
         {{ if and $newer $older }}{{ $next = slice (index $newer 0) (index $older 0) }}{{ end }}
         {{ with $next }}
         <nav class="onward" aria-label="More writing">
+            <ul>
             {{ range . }}
-            {{ $id := .File.ContentBaseName }}
-            <a href="{{ .RelPermalink }}" data-post="{{ .RelPermalink }}" aria-labelledby="next-{{ $id }}" aria-describedby="when-{{ $id }} what-{{ $id }}">
-                <span class="meta" id="when-{{ $id }}"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span></span>
-                <span class="onward-title" id="next-{{ $id }}" style="view-transition-name:title-{{ $id }}"><span class="title-link">{{ partial "title.html" . }}</span></span>
-                {{ with .Description }}<span class="onward-desc" id="what-{{ $id }}">{{ . | markdownify | plainify }}</span>{{ end }}
+            <li data-post="{{ .RelPermalink }}">
+                <p class="onward-title" style="view-transition-name:title-{{ .File.ContentBaseName }}"><a class="title-link" href="{{ .RelPermalink }}">{{ partial "title.html" . }}</a></p>
+                <p class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span></p>
+                {{ with .Description }}<p class="onward-desc">{{ . | markdownify }}</p>{{ end }}
                 {{ partial "score/line.html" (dict "page" . "class" "is-thread") }}
-            </a>
+            </li>
             {{ end }}
+            </ul>
         </nav>
         {{ end }}
         {{ end }}

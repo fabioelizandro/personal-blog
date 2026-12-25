@@ -71,14 +71,13 @@
       const small = parseFloat(getComputedStyle(title).fontSize);
       if (small < size * 0.95) {
         const tall = title.offsetHeight;
-        // The typeface runs a hundredth wider at small sizes.
-        title.style.width = `${Math.min(column, 15.6 * size) * small / size * 1.013}px`;
+        title.classList.add('is-leaving');
+        title.style.width = `${Math.min(column, 15.6 * size) * small / size}px`;
         // What stays behind is not moved by it, and only what a new line would
         // cover makes way.
         title.style.marginBottom = `${tall - title.offsetHeight}px`;
-        title.classList.add('is-leaving');
         title.classList.toggle('is-taller', title.offsetHeight > tall);
-        link.style.setProperty('--more', `${title.offsetHeight - tall}px`);
+        title.parentElement.style.setProperty('--more', `${title.offsetHeight - tall}px`);
       }
     }
     leaveBehind((element) => isTitle(element) && element !== title);
@@ -87,7 +86,7 @@
     // from the ground at the foot of a page.
     const stop = link?.querySelector('.stop');
     const closed = Boolean(stop) && parseFloat(getComputedStyle(stop).scale) > 0;
-    try { sessionStorage.setItem('fe-title', JSON.stringify([title.style.viewTransitionName, lines(title), closed, Boolean(title.closest('.end'))])); } catch { /* storage is off */ }
+    try { sessionStorage.setItem('fe-title', JSON.stringify([title.style.viewTransitionName, lines(title), closed, Boolean(title.closest('.end')), title.offsetWidth, parseFloat(getComputedStyle(title).fontSize)])); } catch { /* storage is off */ }
   };
   const take = (key) => {
     try { const value = JSON.parse(sessionStorage.getItem(key)); sessionStorage.removeItem(key); return value; } catch { return null; }
@@ -112,7 +111,8 @@
     frames[20].backgroundColor = 'var(--mark)';
     return frames;
   };
-  const gather = (ground, titled) => {
+  const groundOf = (end) => [parseFloat(getComputedStyle(end).getPropertyValue('--r')), end.getBoundingClientRect().top];
+  const gather = (ground, titled, met) => {
     if (!ground) return;
     const stop = document.querySelector('h1 .stop');
     const end = document.querySelector('.end');
@@ -121,11 +121,13 @@
     const seen = stop && !away(stop);
     if (!seen) {
       root.classList.remove('gathering');
-      // No title in sight: the ground stays for the one on this page to take over,
-      // or goes with the text.
+      // No title in sight: the ground becomes the one this page stands on, or
+      // goes with the text.
       const [wide, top] = ground;
-      const from = { width: `${innerWidth}px`, height: `${innerHeight}px`, transform: 'none', clipPath: at(wide, innerWidth / 2, top + wide) };
-      moveGround([{ ...from, opacity: 1 }, { ...from, opacity: 0 }], end && !away(end) ? { duration: 60, delay: 380 } : { duration: 120 });
+      const whole = (r, y) => ({ width: `${innerWidth}px`, height: `${innerHeight}px`, transform: 'none', clipPath: at(r, innerWidth / 2, y + r) });
+      const from = whole(wide, top);
+      if (met) moveGround([from, whole(...groundOf(end))], { duration: 240, easing: 'cubic-bezier(0.25, 0.1, 0.1, 1)' });
+      else moveGround([{ ...from, opacity: 1 }, { ...from, opacity: 0 }], { duration: 120 });
       return;
     }
     // It arrives with some speed left, which the landing takes up.
@@ -133,8 +135,7 @@
   };
   const growBack = (stop) => {
     const end = document.querySelector('.end');
-    const ground = [parseFloat(getComputedStyle(end).getPropertyValue('--r')), end.getBoundingClientRect().top, 0];
-    moveGround(wayOf(ground, stop).reverse(), { duration: 320, easing: 'cubic-bezier(0.35, 0.15, 0.7, 1)' });
+    moveGround(wayOf([...groundOf(end), 0], stop).reverse(), { duration: 320, easing: 'cubic-bezier(0.35, 0.15, 0.7, 1)' });
   };
 
   addEventListener('pageswap', (e) => {
@@ -149,10 +150,12 @@
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     takeBack();
-    if (!root.classList.contains('growing')) document.querySelector('.is-ground')?.classList.remove('is-ground');
+    if (!stands) document.querySelector('.is-ground')?.classList.remove('is-ground');
     const title = document.querySelector('.is-leaving');
     if (title) { title.classList.remove('is-leaving', 'is-taller'); title.style.width = title.style.marginBottom = ''; }
   });
+  // Whether the page being opened stands on its own ground.
+  let stands = false;
   addEventListener('pagereveal', (e) => {
     const change = e.viewTransition;
     if (!change) return;
@@ -163,27 +166,40 @@
     const ground = take('fe-ground');
     const stop = take('fe-stop');
     const end = document.querySelector('.end');
+    const first = document.querySelector('h1 .stop');
+    const met = ground && atFoot(end) && (!first || away(first));
     const grows = !ground && stop && window.navigation?.activation?.navigationType === 'traverse' && atFoot(end);
+    stands = Boolean(met || grows);
     root.classList.toggle('growing', Boolean(grows));
-    if (grows) end.classList.add('is-ground');
+    if (stands) end.classList.add('is-ground');
     // A title arrives only where it is as many lines long as it was, and never
     // on the ground at the foot of a page, where it would be light on light.
-    const [name, long, closed, lifted] = take('fe-title') || [];
+    const [name, long, closed, lifted, width, large] = take('fe-title') || [];
     root.classList.toggle('closed', Boolean(closed));
     root.classList.toggle('lifted', Boolean(lifted));
     leaveBehind((element) => isTitle(element) && (element.style.viewTransitionName !== name || lines(element) !== long || element.closest('.end')));
+    // A title on its way back to a list gets smaller all the way, for which it
+    // must be as wide, for its size, as it was.
+    const smaller = [...document.querySelectorAll(TITLE)].find((element) => element.style.viewTransitionName === name);
+    const small = smaller && parseFloat(getComputedStyle(smaller).fontSize);
+    if (small < large * 0.95) {
+      smaller.style.width = `${width * small / large * 1.013}px`;
+      if (lines(smaller) !== long) smaller.style.width = '';
+    }
     moving(change);
     change.ready.then(() => {
       // The new text waits for a title or a score on its way to its place.
       const goes = (what) => document.getAnimations().some((a) => a.effect.pseudoElement?.startsWith(`::view-transition-group(${what}`));
       root.classList.toggle('carries', goes('title') || goes('row'));
-      grows ? growBack(stop) : gather(ground, goes('title'));
+      grows ? growBack(stop) : gather(ground, goes('title'), met);
     }).catch(() => {});
     change.finished.finally(() => {
       deep = false;
       takeBack();
       if (root.classList.contains('gathering')) root.classList.add('gathered');
-      if (grows) end.classList.remove('is-ground');
+      if (smaller) smaller.style.width = '';
+      if (stands) end.classList.remove('is-ground');
+      stands = false;
       root.classList.remove('carries', 'gathering', 'titled', 'lifted', 'growing');
     });
     // Whoever scrolls has begun to read, and nothing may pass over the text.
@@ -204,6 +220,8 @@
   };
   addEventListener('click', (e) => {
     if (!now || e.target !== root || now.again?.(e)) return;
+    // The second half of a double press was meant for what the first one opened.
+    if (e.detail > 1) return;
     now.skipTransition();
     now = null;
     requestAnimationFrame(() => document.elementFromPoint(e.clientX, e.clientY)?.dispatchEvent(new MouseEvent('click', e)));
