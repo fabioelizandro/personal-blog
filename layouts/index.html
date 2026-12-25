@@ -2,8 +2,9 @@
 {{ define "main" }}
 <div class="hello"><h1>{{ site.Params.description | strings.TrimSuffix "." }}<span class="stop" aria-hidden="true">.</span></h1> <a href="{{ "posts/" | relURL }}">All posts</a></div>
 <ol class="entries">
-    {{ range $i, $p := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
-    {{ partial "entry.html" (dict "page" $p "lead" (eq $i 0)) }}
+    {{ $posts := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
+    {{ range $i, $p := $posts }}
+    {{ partial "entry.html" (dict "page" $p "lead" (eq $i 0) "key" $posts) }}
     {{ end }}
 </ol>
 {{ end }}

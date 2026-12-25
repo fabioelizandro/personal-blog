@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T02:05:43.000Z",
+  "generatedAt": "2026-12-25T02:46:55.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -746,7 +746,7 @@
       "refersTo": "say",
       "description": "What a dot says when it is pointed at or touched.",
       "html": "<div class=\"ds-say\">In the other, I cared a lot more about code quality.</div>",
-      "css": ".ds-say { width: max-content; max-width: 384px; padding: 12px 16px 13px; border-radius: 14px; background: #4A2CA3; color: #F4F1FB; font: 400 16px/1.45 Literata, Georgia, serif; }"
+      "css": ".ds-say { width: max-content; max-width: 384px; padding: 12px 16px 13px; border-radius: 14px; background: #2B1B66; color: #F1EDFC; font: 400 16px/1.45 Literata, Georgia, serif; }"
     },
     {
       "name": "Listing",
@@ -777,7 +777,7 @@
       "kind": "custom",
       "refersTo": "end",
       "description": "The last full stop grown into the ground the next post stands on.",
-      "html": "<footer class=\"ds-end\"><small>Older</small><a href=\"#\">Practical Guide to Value Objects in Go</a></footer>",
+      "html": "<footer class=\"ds-end\"><small>11 June 2025</small><a href=\"#\">Practical Guide to Value Objects in Go</a></footer>",
       "css": ".ds-end { padding: 64px 32px 32px; background: #2B1B66; clip-path: circle(150% at 50% 150%); } .ds-end small { display: block; margin-bottom: 8px; color: #C3B8EA; font: 500 15px/1.4 \"Hanken Grotesk\", sans-serif; } .ds-end a { display: block; max-width: 11.5em; color: #F1EDFC; font: 300 36px/1.1 \"Literata Display\", Georgia, serif; letter-spacing: -0.02em; text-decoration: none; } .ds-end a:hover { color: #E3DAFF; } .ds-end a:focus-visible { outline: 2px solid #E3DAFF; outline-offset: 3px; }"
     }
   ],
@@ -860,6 +860,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "8d3ee05295caf8a2129af30fa85d1d0c683cdc414e67568b84d9d4443f2479d0"
+    "digest": "57ab8090b377cf665e649cc9821be78b909d77dd0f4581d5e4d9bd3251ecddd8"
   }
 }

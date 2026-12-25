@@ -134,8 +134,8 @@ components:
   score-mark-reader:
     backgroundColor: "{colors.reader}"
   say:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.ground}"
+    backgroundColor: "{colors.end-ground}"
+    textColor: "{colors.end-ink}"
     rounded: "{rounded.say}"
     padding: "0.75rem 1rem 0.8125rem"
   code-block:
@@ -240,7 +240,7 @@ Space marks what belongs together. Sections of a post are set apart by about fou
 
 ## Elevation & Depth
 
-The site is flat. There are no shadows, and nothing is lifted off the ground. What must be read above the page (a sentence said by a dot, a short note) is a solid shape in the accent or the ink. The contents on a phone cover the page and dim what is under them.
+The site is flat. There are no shadows, and nothing is lifted off the ground. What must be read above the page (a sentence said by a dot, a short note) is a solid shape in the ground of the end or the ink. The contents on a phone cover the page and dim what is under them.
 
 ## Shapes
 
@@ -262,7 +262,7 @@ At poster and passage size the violet is laid on like ink, thinner for a short s
 
 A dot is a circle of its exact size cut out of a larger box, so it is round at any size, in any browser and on any screen, and its row keeps one centre line. It is never smaller than 3px across, except in the strip. Where a row wraps, the first two marks of a section are held together and so are the last two: no dot is left alone, in any browser.
 
-Point at a dot, or touch it, and it swells, wears a ring, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words open on the side the pointer came from, so they are never in its way, and beside a post they keep to the margin. They stay for as long as a pointer is on them or on their dot. Where a row is too small to be pressed dot by dot, in the list of posts, the whole row is the link. A finger picks a dot by a tap or by sliding along a row, never while it scrolls the page, and one that comes down beside the words puts them away, and does nothing else. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line by the score says what the marks are ("Every dot is a sentence, every ring a question, every bar a piece of code, every square a picture"), and names only those there are. On the home page of a phone it names the dots alone, and beside a post it says who the yellow one is. It turns into the keys to use when a keyboard gets there. The dots and their key are hidden from screen readers, and whatever a dot does a link in words does too.
+Point at a dot, or touch it, and it swells, wears a ring, its neighbours make room while the row still begins on its line, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words stand on the deep violet a page ends in, darker than the dots, so that they lie before the score and are never taken for a part of it. They are as wide as their longest line, never pass the edge the dots stand on, and open on the side the pointer came from, so they are never in its way. Beside a post they keep to the margin. They stay for as long as a pointer is on them or on their dot. Where a row is too small to be pressed dot by dot, in the list of posts, the whole row is the link. A finger picks a dot by a tap or by sliding along a row, never while it scrolls the page, and one that comes down beside the words puts them away, and does nothing else. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line by the score says what the marks are ("Every dot is a sentence, every ring a question, every bar a piece of code, every square a picture"), and names only those there are. Beside a post it also says who the yellow one is. It turns into the keys to use when a keyboard gets there. The dots and their key are hidden from screen readers, and whatever a dot does a link in words does too.
 
 ### Navigation
 
@@ -278,7 +278,7 @@ A heading in the text is a link to itself. Reached for, it says "Copy link", and
 
 ### Code
 
-On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines" or "Unwrap lines": a button names what it will do. A phone wraps to begin with. The code, not its box, stands on the line the text hangs from. Code within a sentence stays in one piece where there is room for it. The choice is remembered. A wrapped line goes on further in than the code it opens, and keeps its closing brace with the word before, so that it is not read as a new line. Beside the margin the line with the buttons stays in sight for as long as the listing does. On a phone a listing runs from edge to edge.
+On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines" or "Unwrap lines": a button names what it will do. A phone wraps to begin with. The code, not its box, stands on the line the text hangs from. Code within a sentence stays in one piece where there is room for it. The choice is remembered. A wrapped line goes on further in than the code it opens, and keeps its closing brace with the word before, so that it is not read as a new line. Where a line goes on out of sight it fades at the edge, until its end is reached. Beside the margin the line with the buttons stays in sight for as long as the listing does, and the code goes under it whole. On a phone a listing runs from edge to edge.
 
 ### Quotation
 
@@ -292,7 +292,7 @@ A reader who left a post half read finds their yellow dot on every score of it, 
 
 ### The end
 
-The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, or, at either end of the list, the next two in the one direction there is, each with its reading time, its description and its score, then the monogram, which leads home, the year, and four links: all posts, two profiles and the feed.
+The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, or, at either end of the list, the next two in the one direction there is, each with its date, its reading time, its description and its score, then the monogram, which leads home, the year, and four links: all posts, two profiles and the feed.
 
 ### Things to find
 
@@ -306,7 +306,7 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 
 | What | How | Why |
 |---|---|---|
-| A dot under a hand | swells to about 16px, neighbours move aside, 0.35s | says which sentence is being asked |
+| A dot under a hand | a small one swells to about 16px, a large one by a few, neighbours move aside, 0.35s | says which sentence is being asked |
 | Between pages | the old text leaves in 0.12s, the title pressed, or the page's own on the way home, and the score travel to their new places in 0.3s, at a pace the eye can follow, and the new text arrives once they are there. The header holds still, and what was pressed stays whole until it moves | shows where the thing pressed went |
 | Leaving from the end | the ground sinks clear of the title that rises out of it, then gathers into its full stop, 0.44s, and the text comes after it; where no title goes along it takes 0.32s | the end of one piece is the start of the next |
 | Theme | a circle grows from the switch, 0.68s; pressed again, it turns back where it is | shows what changed, and from where |

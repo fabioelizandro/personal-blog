@@ -15,8 +15,8 @@
 {{- /* The title is broken as it is on the site: after its colon first, and
        then into lines of about the same length. */ -}}
 {{- $long := gt (strings.RuneCount .title) 76 -}}
-{{- $most := cond $long 34 31 -}}
-{{- $body := cond $long 48 66 -}}
+{{- $most := cond $long 48 31 -}}
+{{- $body := cond $long 46 66 -}}
 {{- $lines := slice -}}
 {{- range split (replaceRE `^([^:]+:) ` "$1\n" .title) "\n" -}}
   {{- $line := "" }}{{ $even := div (strings.RuneCount .) (math.Ceil (div (strings.RuneCount .) (float $most))) -}}
@@ -49,7 +49,7 @@
 {{- $several := gt (len .rows) 1 -}}
 {{- $height := sub $foot (add 206 (mul (len $lines) $body 1.05)) -}}
 {{- $units := 0.0 }}{{ range (index .rows 0).marks }}{{ $units = add $units .size 0.2 }}{{ end -}}
-{{- $em := cond $several (math.Min 34 (div $height (mul 1.7 (len .rows)))) (math.Min (math.Max 46 (div (mul 0.98 (sub $right $left)) (math.Max 11 $units))) (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
+{{- $em := cond $several (math.Min 42 (div $height (mul 1.7 (len .rows)))) (math.Min (math.Max 46 (div (mul 0.98 (sub $right $left)) (math.Max 11 $units))) (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
 {{- $step := mul $em 1.7 -}}
 {{- $foot = sub $foot (div $em 2) -}}
 {{- $placed := slice }}{{ $row := -1 -}}

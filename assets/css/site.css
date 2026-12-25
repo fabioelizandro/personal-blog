@@ -317,7 +317,7 @@ h1, h2, h3, p { margin: 0; }
 :is(.is-contents, .is-strip, .is-thread) .marks .is-here::after { --o: 3.5px; }
 /* The dots beside it make room, the nearest most, so that it never cuts into
    one: as far as it reaches past its own dot (--from, in size) and the gap. */
-.marks .is-aside { --own: calc(var(--from) * 0.5em); --reach: max(var(--own), 0.45em); translate: calc(var(--away) * max(0px, var(--reach) + 5.5px - var(--own) - 0.18em)) 0; }
+.marks .is-aside { --own: calc(var(--from) * 0.5em); --reach: max(var(--own), 0.45em); translate: calc(var(--push, 0px) + var(--away) * max(0px, var(--reach) + 5.5px - var(--own) - 0.18em)) 0; }
 :is(.is-contents, .is-thread) .marks .is-aside { --reach: 3.5px; }
 
 .stave-name { color: var(--ink); text-decoration: none; text-wrap: balance; }
@@ -393,6 +393,8 @@ h1, h2, h3, p { margin: 0; }
 .js :is(.is-contents, .is-strip) .marks { --deep: var(--unread); }
 .js :is(.is-contents, .is-strip) .marks .is-read { color: var(--mark); }
 .js :is(.is-contents, .is-strip) .marks :is(.c, .g).is-here { background: linear-gradient(to right, var(--mark) calc(var(--along, 0) * 100%), currentColor 0); }
+/* How far a dot stands aside for the one that is picked. */
+.marks i:where([style*="--push"]) { translate: var(--push) 0; }
 .marks i { transition: color 0.3s, scale 0.35s var(--settle), translate 0.35s var(--settle); }
 
 /* The sentence a dot stands for. */
@@ -405,11 +407,12 @@ h1, h2, h3, p { margin: 0; }
   max-width: min(24rem, calc(100vw - 2 * var(--gutter)));
   padding: 0.75rem 1rem 0.8125rem;
   border-radius: 0.875rem;
-  background: var(--accent);
-  /* An edge of the ground, or it runs into the dots around it. */
-  box-shadow: 0 0 0 4px var(--ground);
-  color: var(--ground);
+  /* The ground of the end of a page: darker than the dots by day and by night,
+     so that it stands before them and is never taken for one. */
+  background: var(--foot);
+  color: #F1EDFC;
   font: 400 1rem/1.45 var(--serif);
+  text-wrap: pretty;
   cursor: pointer;
   opacity: 0;
   scale: 0.9;
@@ -445,7 +448,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .hello h1 { display: inline; font: inherit; }
 .hello h1::after { content: " "; }
-@media (max-width: 45.99rem) { .hello { text-wrap: pretty; } .entry .hint .key { display: none; } }
+@media (max-width: 45.99rem) { .hello { text-wrap: pretty; } }
 .hello a { white-space: nowrap; }
 .entries { padding-bottom: clamp(4rem, 9vw, 8rem); }
 .entry { position: relative; padding: clamp(2.5rem, 5vw, 4rem) 0; border-top: 1px solid var(--line); }
@@ -500,11 +503,15 @@ h1, h2, h3, p { margin: 0; }
 }
 /* The way back in, for someone who has been here before. Its line is kept free
    from the first paint, so that nothing moves when its words arrive. */
-.opener .resume { flex-basis: 100%; margin: 0.25rem 0 0; }
+.opener .resume { flex-basis: 100%; min-width: 0; margin: 0.25rem 0 0; }
 .has-stop .opener .resume[hidden] { display: block; visibility: hidden; }
-.opener .resume a { position: relative; display: block; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
-.opener .resume a::after { content: ""; position: absolute; inset: -0.625rem 0; }
-@media (min-width: 64rem) { .opener .resume a { white-space: normal; text-wrap: balance; } }
+.opener .resume a { position: relative; display: block; width: fit-content; max-width: 100%; margin: -0.6875rem 0; overflow: hidden; line-height: 2.75rem; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
+/* Tall for a finger, and no taller than its line when a ring is drawn round it. */
+.opener .resume a:focus-visible { min-height: 0; margin: 0; line-height: 1.375rem; }
+@media (min-width: 64rem) {
+  .opener .resume a, .opener .resume a:focus-visible { margin: 0; overflow: visible; line-height: 1.5; white-space: normal; text-wrap: balance; }
+  .opener .resume a::after { content: ""; position: absolute; inset: -0.25rem 0 -0.625rem; }
+}
 /* On the page that is not there, the full stop has come loose and rolled off. */
 .page-lost .opener h1 { width: fit-content; }
 .page-lost { --far: 1.6em; }
@@ -576,6 +583,7 @@ main > .index { padding-left: var(--hang); border-top: 1px solid var(--line); }
   max-height: calc(100dvh - var(--from, 0px) - 2rem);
   margin: 0;
   padding: 1.25rem var(--gutter) 2rem;
+  scroll-padding-bottom: 2.5rem;
   overflow-y: auto;
   border: 0;
   background: var(--ground);
@@ -593,7 +601,7 @@ html.is-open :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
 .contents .marks { pointer-events: none; }
 .contents .stave-name::after { content: ""; position: absolute; inset: -0.4375rem 0; }
 /* On a phone on its side the name and the line share one row. */
-@media (max-height: 30rem) {
+@media (max-height: 30rem) and (min-width: 36rem) {
   .strip { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: 2.5rem; }
   .strip-name { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; }
   .strip .is-strip { --line: 58vw; flex: none; width: min(var(--line), var(--units) * 0.625rem + 14px); }
@@ -653,15 +661,16 @@ html:not(.js) .strip { display: none; }
 .prose [tabindex="-1"]:focus { outline: none; }
 .prose strong { font-weight: 600; }
 .prose :is(ul, ol) { margin: 0 0 1.25em; padding-left: 1.5em; }
+.prose ul { padding-left: 1.2em; }
 .prose ol { list-style: decimal; }
 .prose ol > li::marker { color: var(--ink-2); font: 500 0.9em var(--sans); }
 .prose li + li { margin-top: 0.5em; }
 /* A task list: a ring is still to do, a full stop is done. */
-.prose li input { appearance: none; box-sizing: border-box; position: relative; top: 0.06em; width: 0.7em; height: 0.7em; margin: 0 0.4em 0 -1.2em; border: 0.1em solid var(--mark); border-radius: 50%; }
+.prose li input { appearance: none; box-sizing: border-box; position: relative; top: 0.06em; width: 0.7em; height: 0.7em; margin: 0 0.5em 0 -1.2em; border: 0.1em solid var(--mark); border-radius: 50%; }
 .prose li input:checked { background: var(--mark); }
 .prose ul > li:has(> input, > p > input)::before { content: none; }
 .prose ul > li { position: relative; }
-.prose ul > li::before { content: ""; position: absolute; left: -1.05em; top: 0.62em; width: 0.4em; height: 0.4em; border-radius: 50%; background: var(--mark); }
+.prose ul > li::before { content: ""; position: absolute; left: -1.2em; top: 0.62em; width: 0.4em; height: 0.4em; border-radius: 50%; background: var(--mark); }
 .prose hr { width: 3.6em; height: 0.45em; margin: 3em 0; border: 0; background: radial-gradient(circle, var(--mark) 0 0.2em, transparent 0.215em) 0 0 / 1.2em 100%; }
 
 /* Someone else's words, in the lighter and larger voice. */
@@ -689,6 +698,8 @@ html:not(.js) .strip { display: none; }
 .code .highlight { margin: 0; }
 .code pre { margin: 0; padding: 0 0 1.375rem var(--gutter); overflow-x: auto; font: 400 0.8125rem/1.7 var(--mono); tab-size: var(--tab); scrollbar-width: thin; scrollbar-color: var(--mark-soft) transparent; }
 .prose pre:focus-visible { outline-offset: -2px; }
+/* Where a line goes on out of sight it fades, until its end is reached. */
+.code.is-over pre { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent); animation: fade-out linear both; animation-timeline: scroll(self inline); }
 .code pre code { display: inline-block; min-width: 100%; padding: 0 var(--gutter) 0 0; background: none; font: inherit; }
 /* A phone wraps them from the start, before the script knows how far in each one is. */
 @media (max-width: 45.99rem) {
@@ -715,8 +726,9 @@ html:not(.js) .strip { display: none; }
   .code pre { font-size: clamp(0.875rem, 0.495rem + 0.595vw, 1rem); line-height: 1.65; }
   /* The line with its buttons stays in sight for as long as the listing does. */
   .code::before, .code-tools { position: sticky; top: 0; z-index: 1; }
-  .code::before { border-radius: inherit; background: linear-gradient(var(--fill) 70%, transparent); }
-  .code-tools { justify-content: flex-end; width: fit-content; height: 2.75rem; margin: -2.75rem 0.75rem 0 auto; }
+  .code::before { height: 3.25rem; padding-bottom: 0.5rem; border-radius: inherit; background: linear-gradient(var(--fill) calc(100% - 0.5rem), transparent); }
+  .code pre { padding-top: 0.375rem; }
+  .code-tools { justify-content: flex-end; width: fit-content; height: 2.75rem; margin: -3.25rem 0.75rem 0 auto; }
 }
 
 .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) { color: var(--code-comment); font-style: italic; }
@@ -757,7 +769,7 @@ html:not(.js) .strip { display: none; }
 .end-inner { position: relative; max-width: 88rem; margin: 0 auto; padding: clamp(6rem, 13vw, 10rem) var(--gutter) 1.5rem; }
 .onward { display: grid; gap: 3rem; margin: 0 0 clamp(4rem, 9vw, 7rem) var(--hang); }
 .onward a { display: block; color: var(--ink); text-decoration: none; }
-.onward small { display: flex; gap: 1.25rem; margin-bottom: 0.5rem; color: var(--ink-2); font: 500 0.9375rem/1.4 var(--sans); }
+.onward .meta { margin-bottom: 0.5rem; }
 .onward-title { display: block; width: var(--title); view-transition-class: title; font: 300 clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem)/1.2 var(--display); letter-spacing: -0.014em; text-wrap: balance; }
 .onward-desc { display: block; max-width: 34em; margin-top: 0.625rem; color: var(--ink-2); font-size: 1rem; line-height: 1.55; text-wrap: balance; }
 .onward .is-thread { margin-top: 1.125rem; font-size: 0.5rem; }
@@ -872,7 +884,7 @@ html:not(.js) .strip { display: none; }
   /* The header is on every page and holds still. */
   html::view-transition-old(header):not(:only-child) { opacity: 0; animation: none; }
   html::view-transition-new(header):not(:only-child) { animation: none; }
-  :is(li, a):has(.is-taller) :is(.meta, .resume) { visibility: hidden; }
+  li:has(.is-taller) :is(.meta, .resume) { visibility: hidden; }
   a:has(.is-taller) .onward-desc { clip-path: inset(round(up, var(--more) - 0.625rem, 1lh) 0 0); }
   /* Rows travel only where both pages have them. */
   @media (max-width: 63.99rem) { .is-poster .marks { view-transition-name: none !important; } }
@@ -981,6 +993,7 @@ html:not(.js) .strip { display: none; }
   /* The colours are the reader's own, so there is no theme to choose. */
   .js .theme { display: none; }
   .strip, .code { border-block: 1px solid; }
+  .code::before { background: Canvas; }
   .say, .whisper, .contents { border: 1px solid; }
 }
 

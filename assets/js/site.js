@@ -570,7 +570,7 @@
   const drop = () => {
     clearTimeout(leaving);
     if (!picked) return;
-    for (const dot of picked.moved) { dot.style.scale = ''; dot.style.translate = ''; }
+    for (const dot of picked.moved) { dot.style.scale = ''; dot.style.removeProperty('--push'); }
     picked.dot.classList.remove('is-picked');
     picked = null;
     say.classList.remove('is-shown', 'is-touch');
@@ -583,7 +583,8 @@
     const y = box.top + box.height / 2;
     const width = say.offsetWidth;
     const height = say.offsetHeight;
-    const edge = Math.max(16, one('.brand').getBoundingClientRect().left);
+    // It keeps to the edge the dots stand on, clear of names set beside them.
+    const edge = dot.closest('[data-score]').querySelector('.marks').getBoundingClientRect().left;
     // Beside a post it stops short of the text.
     const far = dot.closest('.rail') ? prose.getBoundingClientRect().left - 24 : root.clientWidth - edge;
     const left = Math.max(edge, Math.min(far - width, x - width / 2));
@@ -594,6 +595,16 @@
     say.style.translate = `${left}px ${above ? top - height : y + reach}px`;
     say.style.setProperty('--ox', `${x - left}px`);
     say.style.setProperty('--oy', above ? '100%' : '0%');
+  };
+  // As wide as its longest line, and no wider.
+  const fit = () => {
+    say.style.width = '';
+    const words = document.createRange();
+    words.selectNodeContents(say);
+    const { left } = say.getBoundingClientRect();
+    const scale = say.getBoundingClientRect().width / say.offsetWidth;
+    const far = Math.max(...[...words.getClientRects()].map((line) => line.right));
+    say.style.width = `${Math.ceil((far - left) / scale + parseFloat(getComputedStyle(say).paddingRight)) + 1}px`;
   };
   let under = false;
   let drift = 0;
@@ -606,23 +617,28 @@
     const index = dots.indexOf(dot);
     const mark = shape(dot);
     // It swells, and the others on its line make room.
-    const grow = mark.width > 48 ? 1.12 : Math.max(1.35, Math.min(2.6, 16 / mark.width));
+    const grow = Math.max(1 + 6 / mark.width, Math.min(2.6, 16 / mark.width));
     const room = mark.width * (grow - 1) / 2 + 4;
     const line = dot.closest('.marks');
     const row = all('i', line);
     const here = row.indexOf(dot);
-    const before = picked?.line;
-    const beside = still.matches ? [] : row.map((other, i) => [other, i - here]).filter(([other, off]) => off && Math.abs(off) <= 7 && Math.abs(shape(other).y - mark.y) <= 4);
+    const lineBefore = picked?.line;
+    const beside = still.matches ? [] : row.map((other, i) => [other, i - here]).filter(([other, off]) => off && Math.abs(off) <= 10 && Math.abs(shape(other).y - mark.y) <= 4);
     drop();
     const moved = [dot, ...beside.map(([other]) => other)];
     dot.style.setProperty('--grown', still.matches ? 1 : grow);
     if (!still.matches) dot.style.scale = grow;
-    for (const [other, off] of beside) other.style.translate = `${Math.sign(off) * room * Math.exp(-(Math.abs(off) - 1) / 2.6)}px 0`;
+    // The start of a line stays where it is: what it would give goes to the right.
+    const spread = (far) => Math.max(0, 1 - far / 10);
+    const before = beside.filter(([, off]) => off < 0).length;
+    const push = still.matches ? 0 : before ? room * spread(before - 1) : room - 0.25;
+    if (push) dot.style.setProperty('--push', `${push}px`);
+    for (const [other, off] of beside) other.style.setProperty('--push', `${Math.sign(off) * room * spread(Math.abs(off) - 1) + push * (off < 0 ? 1 : spread(off))}px`);
     dot.classList.add('is-picked');
     // Its words open on the side the pointer came from, never in its way, and
     // stay on that side while it goes along a row.
     if (by !== 'mouse') under = false;
-    else if (line !== before) under = drift < -2;
+    else if (line !== lineBefore) under = drift < -2;
     const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 13, address: score.dataset.score };
     picked = mine;
     if (by === 'keys') dot.scrollIntoView({ block: 'nearest' });
@@ -638,6 +654,7 @@
         go.textContent = 'Read from here';
         say.append(go);
       }
+      fit();
       place();
       say.classList.add('is-shown');
       say.style.pointerEvents = '';
@@ -741,7 +758,7 @@
   document.addEventListener('keydown', (e) => {
     const link = document.activeElement?.closest?.('.stave-name, .entry-title a');
     if (!link || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'Enter' && picked) { e.preventDefault(); follow(); return; }
+    if (e.key === 'Enter' && picked?.by === 'keys') { e.preventDefault(); follow(); return; }
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     const walk = step && walks(link);
     if (!walk) return;
@@ -753,6 +770,8 @@
   // A pointer lets go of a dot when the page moves; whoever walks by keyboard
   // lets go by leaving.
   document.addEventListener('focusout', () => { if (picked?.by === 'keys') drop(); });
+  // And a dot left under a resting pointer lets go when the keyboard moves on.
+  document.addEventListener('focusin', () => { if (picked && picked.by !== 'keys') drop(); });
   addEventListener('scroll', () => { if (picked?.by === 'keys') place(); else drop(); }, { passive: true });
   document.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') drop(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
