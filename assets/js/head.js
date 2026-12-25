@@ -40,7 +40,7 @@
   };
   // One title goes from page to page: the one that was pressed, or the one the
   // page is about. The others stay with their text.
-  const TITLE = '[style*="view-transition-name:title"]';
+  const TITLE = '[style*="title-"]';
   const isTitle = (element) => /^title/.test(element.style.viewTransitionName || element.dataset.name);
   const lines = (title) => Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight));
   let pressed = null;
@@ -54,8 +54,14 @@
       const page = getComputedStyle(root);
       const [column, size] = ['--column', '--title-size'].map((name) => parseFloat(page.getPropertyValue(name)));
       const own = parseFloat(getComputedStyle(title).fontSize);
-      // The typeface runs a hundredth wider at small sizes.
-      if (own < size * 0.95) { title.style.width = `${Math.min(column, 15.6 * size) * own / size * 1.013}px`; title.classList.add('is-leaving'); }
+      if (own < size * 0.95) {
+        const tall = title.offsetHeight;
+        // The typeface runs a hundredth wider at small sizes.
+        title.style.width = `${Math.min(column, 15.6 * size) * own / size * 1.013}px`;
+        // What stays behind is not moved by it.
+        title.style.marginBottom = `${tall - title.offsetHeight}px`;
+        title.classList.add('is-leaving');
+      }
     }
     leaveBehind((element) => isTitle(element) && element !== title);
     if (!title || left.includes(title)) return;
@@ -104,13 +110,21 @@
     run(frames, { duration: 440, easing: 'cubic-bezier(0.32, 0, 0.1, 1)' }).finished.then(() => root.classList.add('gathered')).catch(() => {});
   };
 
-  addEventListener('pageswap', (e) => { if (e.viewTransition) { leave(e.activation?.entry?.url); leaveGround(); } });
+  addEventListener('pageswap', (e) => {
+    if (!e.viewTransition) return;
+    const url = e.activation?.entry?.url;
+    // A link to the page someone is on has nowhere to go.
+    if (url === location.href) { e.viewTransition.skipTransition(); return; }
+    leave(url);
+    leaveGround();
+  });
+  if (document.referrer === location.href) root.classList.add('arrived');
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     takeBack();
     document.querySelector('.is-ground')?.classList.remove('is-ground');
     const title = document.querySelector('.is-leaving');
-    if (title) { title.classList.remove('is-leaving'); title.style.width = ''; }
+    if (title) { title.classList.remove('is-leaving'); title.style.width = title.style.marginBottom = ''; }
   });
   addEventListener('pagereveal', (e) => {
     const change = e.viewTransition;

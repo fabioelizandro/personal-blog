@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T23:58:34.000Z",
+  "generatedAt": "2026-12-25T01:14:24.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -671,7 +671,7 @@
       {
         "name": "settle",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Eased state changes and travel between pages."
+        "purpose": "Eased state changes."
       },
       {
         "name": "turn",
@@ -685,7 +685,7 @@
       },
       {
         "name": "travel",
-        "value": "0.45s",
+        "value": "0.3s cubic-bezier(0.25, 0.1, 0.1, 1)",
         "purpose": "A title or a row of the score going to its place on the next page."
       },
       {
@@ -855,6 +855,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "03fff8f2fa73ce015086d6e59b8b3cba14b2302a3830b99b813ccfc731e0bafb"
+    "digest": "217389084519c7cd3d5db0ecde86e06198f350d1d7e25665f902d0de6d80dc45"
   }
 }

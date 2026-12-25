@@ -42,11 +42,12 @@
 {{- end -}}
 
 {{- /* The score fills what the title leaves. One row wraps like a paragraph;
-       several share the height and are as large as that lets them be. */ -}}
+       several share the height and are as large as that lets them be. A short
+       one is as large as the line is long. */ -}}
 {{- $several := gt (len .rows) 1 -}}
 {{- $height := sub $foot (add 206 (mul (len $lines) $body 1.05)) -}}
 {{- $units := 0.0 }}{{ range (index .rows 0).marks }}{{ $units = add $units .size 0.2 }}{{ end -}}
-{{- $em := cond $several (math.Min 34 (div $height (mul 1.7 (len .rows)))) (math.Min 46 (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
+{{- $em := cond $several (math.Min 34 (div $height (mul 1.7 (len .rows)))) (math.Min (math.Max 46 (div (mul 0.98 (sub $right $left)) (math.Max 11 $units))) (math.Sqrt (div (mul $height (sub $right $left)) (mul 1.95 (math.Max 1 $units))))) -}}
 {{- $step := mul $em 1.7 -}}
 {{- $foot = sub $foot (div $em 2) -}}
 {{- $placed := slice }}{{ $row := -1 -}}
@@ -75,7 +76,7 @@
   {{- else -}}
     {{- /* As on the page, short sentences are laid on thinner than long ones. */ -}}
     {{- $ink := math.Min 1 (add 0.34 (mul .size 0.45)) -}}
-    {{- $mark := (cond (eq .kind "q") $ring $dot).Resize (printf "%dx%d" $wide $wide) | images.Filter (images.Opacity $ink) -}}
+    {{- $mark := (cond (eq .kind "q") $ring $dot).Resize (printf "%dx%d Lanczos" $wide $wide) | images.Filter (images.Opacity $ink) -}}
     {{- $filters = $filters | append (images.Overlay $mark $x (int (math.Round (sub $middle (div $wide 2.0))))) -}}
   {{- end -}}
 {{- end -}}

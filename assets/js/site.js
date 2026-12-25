@@ -42,7 +42,9 @@
     switches.forEach((button) => {
       const words = one('span', button);
       button.classList.toggle('is-dark', dark);
-      words ? words.textContent = dark ? 'Light theme' : 'Dark theme' : button.setAttribute('aria-pressed', String(dark));
+      if (words) words.textContent = dark ? 'Light theme' : 'Dark theme';
+      button.title = `Switch to ${dark ? 'light' : 'dark'} theme`;
+      button.setAttribute('aria-label', button.title);
     });
     const ground = getComputedStyle(root).backgroundColor;
     all('meta[name="theme-color"]').forEach((meta) => { meta.content = ground; });
@@ -108,25 +110,56 @@
     }));
   }
 
-  // The reader's dot, put on a sentence or taken off it. The dots beside it make
-  // room, unless it stands on a listing, which has room enough. Near the start of
-  // a row they all move to the right, for the row begins on a line.
+  // How large a dot is drawn, and how far the reader's dot reaches from its
+  // middle, in pixels, whether they are on the screen or not.
+  const sizeOf = (dot) => {
+    const em = parseFloat(getComputedStyle(dot).fontSize);
+    const d = parseFloat(dot.style.getPropertyValue('--d'));
+    const small = dot.closest('.is-contents, .is-strip, .is-thread');
+    return { wide: em * (dot.closest('.is-strip') ? 0.5 + d / 2 : d), halo: (small ? 3.5 : em * 0.45) + 5.5 };
+  };
+  const isThing = (dot) => /\b[cg]\b/.test(dot.className);
+  // The reader's dot, put on a sentence or taken off it. The dots on its line
+  // make room, each a little less than the one before, so that they stay apart.
+  // Near the start of a line those on the right give the rest, for a line begins
+  // on an edge. A listing has room enough, unless it is a short one.
   const stand = (dots, at, on) => {
     const here = dots[at];
     if (!here) return;
+    const thing = isThing(here);
+    const { wide, halo } = sizeOf(here);
+    const short = thing && wide < 2 * halo + 6;
     here.classList.toggle('is-here', on);
-    if (/\b[cg]\b/.test(here.className)) return;
+    here.classList.toggle('is-short', on && short);
+    // The line at the top of a phone keeps room for it (see .is-strip).
+    if ((thing && !short) || here.closest('.is-strip')) return;
     const row = all('i', here.closest('.marks'));
     const place = row.indexOf(here);
-    const shares = place && place < 4 ? [1, 2, 1.6, 1.2, 0.8, 0.4] : [-0.25, -0.55, -1, 0, 1, 0.55, 0.25];
-    const first = shares[0] < 0 ? place - 3 : place;
-    shares.forEach((share, i) => {
-      const dot = row[first + i];
-      if (!dot || !share) return;
+    const middle = (dot) => dot.offsetTop + dot.offsetHeight / 2;
+    const line = middle(here);
+    const beside = (dot) => dot && Math.abs(middle(dot) - line) < 4;
+    let before = 0;
+    while (before <= 8 && beside(row[place - before - 1])) before += 1;
+    const left = Math.min(1, Math.max(0, before - 1) / 8);
+    const rest = before ? 1 - left : 0;
+    const shares = new Map(rest ? [[here, rest]] : []);
+    for (let i = 1; left - (i - 1) / 8 > 0; i += 1) shares.set(row[place - i], (i - 1) / 8 - left);
+    for (let i = 1; 1 + rest - (i - 1) / 8 > 0 && beside(row[place + i]); i += 1) shares.set(row[place + i], 1 + rest - (i - 1) / 8);
+    for (const [dot, share] of shares) {
       dot.classList.toggle('is-aside', on);
-      dot.style.setProperty('--away', share);
+      dot.style.setProperty('--away', share.toFixed(3));
       dot.style.setProperty('--from', here.style.getPropertyValue('--d'));
-    });
+    }
+  };
+  // On a listing it goes along, and stops where it leaves either nothing of an
+  // end or enough of it to be seen.
+  const seatOn = (dot, share) => {
+    const { wide, halo } = sizeOf(dot);
+    if (wide < 2 * halo + 6) return 0.5;
+    const enough = halo + 8;
+    const clear = (x) => (x < halo ? Math.max(halo - 2, x) : x < halo + 4 || wide < 2 * enough ? halo : Math.max(enough, x));
+    const x = share * wide;
+    return (x < wide / 2 ? clear(x) : wide - clear(wide - x)) / wide;
   };
 
   /* ---------- Sentences ----------
@@ -215,7 +248,8 @@
     let held = null;
     let wide = innerWidth;
     let seat = 0;
-    let sentence = -1;
+    // The place the address names, by its first mark and its section.
+    let named = null;
 
     // The first mark of each section, taken from the score itself.
     let counted = 0;
@@ -255,17 +289,17 @@
       // On a listing or a picture the reader's dot goes along as they do.
       if (marks[next]?.element) {
         const along = Math.max(0, Math.min(1, (line - begins[next]) / (ends[next] - begins[next])));
-        for (const dots of scores) dots[next].style.setProperty('--along', along.toFixed(3));
+        for (const dots of scores) dots[next].style.setProperty('--along', seatOn(dots[next], along).toFixed(3));
       }
       if (next !== at) show(next);
-      // Whoever has read on has left the sentence in the address, and what they
-      // share from here is the post.
-      if (sentence >= 0 && !held && Math.abs(line - begins[sentence]) > tall) {
-        sentence = -1;
-        history.replaceState(history.state, '', path);
-      }
       if (begins[next]) seat = (begins[next] - scrollY) / tall;
       const nowIn = Math.max(0, firsts.findLastIndex((first) => first <= next));
+      // Whoever has read on has left the place in the address, and what they share
+      // from here is the post.
+      if (named && !held && nowIn !== named.section && Math.abs(line - begins[named.mark]) > tall) {
+        named = null;
+        history.replaceState(history.state, '', path);
+      }
       // Before a named first section begins to be read, the line says what it is.
       const inside = nowIn > 0 || (next > 0 && opensNamed);
       if (nowIn !== section || inside !== within) name(nowIn, inside);
@@ -315,7 +349,10 @@
     // Going to a section, from the contents or by its address.
     const toSection = (id) => {
       const i = (staves[0] || []).findIndex((stave) => decodeURIComponent(one('a', stave).hash) === `#${id}`);
-      if (i >= 0) hold(firsts[i]);
+      const place = document.getElementById(id);
+      const mark = i >= 0 ? firsts[i] : marks.findIndex((of) => place && place.compareDocumentPosition(of.element || of.nodes[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+      named = mark >= 0 ? { mark, section: i } : null;
+      if (i >= 0) hold(mark);
     };
     all('.stave-name', piece).forEach((link) => link.addEventListener('click', () => toSection(decodeURIComponent(link.hash.slice(1)))));
 
@@ -332,7 +369,7 @@
       if (!mark) return;
       const range = rangeOf(mark);
       bring(index, quick);
-      if (/^#s\d+$/.test(location.hash)) sentence = index;
+      if (/^#s\d+$/.test(location.hash)) named = { mark: index, section: -1 };
       const block = mark.element || mark.nodes[0].parentElement.closest('p, li, blockquote, td, th, div');
       if (!block.hasAttribute('tabindex')) block.tabIndex = -1;
       block.focus({ preventScroll: true });
@@ -409,16 +446,22 @@
     }
 
     if (contents) {
-      // It opens from the strip, wherever the strip is. Where there is no room
-      // for it below, the strip goes to the top of the window first.
+      // It opens from the strip, wherever the strip is, and scrolls where it is
+      // longer than the room below. Only where there is hardly any does the strip
+      // go to the top of the window first, and back again if nothing was chosen.
+      let before = null;
       contents.addEventListener('beforetoggle', (e) => {
         root.classList.toggle('is-open', e.newState === 'open');
-        if (e.newState !== 'open') return;
-        contents.style.display = 'block';
-        const needs = contents.scrollHeight + 32;
-        contents.style.display = '';
+        if (e.newState !== 'open') {
+          if (before !== null) scrollTo({ top: before, behavior: 'instant' });
+          before = null;
+          return;
+        }
         const { top, bottom } = strip.getBoundingClientRect();
-        if (innerHeight - bottom < needs) scrollBy({ top, behavior: 'instant' });
+        if (innerHeight - bottom < 240 && top > 0) {
+          before = scrollY;
+          scrollBy({ top, behavior: 'instant' });
+        }
         contents.style.setProperty('--from', `${Math.max(0, strip.getBoundingClientRect().bottom)}px`);
       });
       contents.addEventListener('toggle', (e) => {
@@ -427,7 +470,7 @@
         const now = one('.is-current', contents);
         if (e.newState === 'open' && now?.offsetTop + now?.offsetHeight > contents.clientHeight) contents.scrollTop = now.offsetTop - (contents.clientHeight - now.offsetHeight) / 2;
       });
-      contents.addEventListener('click', (e) => { if (e.target.closest('a')) contents.hidePopover?.(); });
+      contents.addEventListener('click', (e) => { if (e.target.closest('a')) { before = null; contents.hidePopover?.(); } });
       contents.addEventListener('focusout', (e) => { if (e.relatedTarget && !contents.contains(e.relatedTarget) && e.relatedTarget !== strip) contents.hidePopover?.(); });
     }
   }
@@ -462,14 +505,12 @@
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, width, height: round ? width : box.height };
   };
   let leaving;
-  let entered = null;
   const drop = () => {
     clearTimeout(leaving);
     if (!picked) return;
     for (const dot of picked.moved) { dot.style.scale = ''; dot.style.translate = ''; }
     picked.dot.classList.remove('is-picked');
     picked = null;
-    entered = null;
     say.classList.remove('is-shown', 'is-touch');
     say.style.pointerEvents = 'none';
   };
@@ -504,7 +545,7 @@
     const mark = shape(dot);
     // It swells, and the others on its line make room.
     const grow = mark.width > 48 ? 1.12 : Math.max(1.35, Math.min(2.6, 16 / mark.width));
-    const room = mark.width * (grow - 1) / 2 + 2;
+    const room = mark.width * (grow - 1) / 2 + 4;
     const line = dot.closest('.marks');
     const row = all('i', line);
     const here = row.indexOf(dot);
@@ -512,6 +553,7 @@
     const beside = still.matches ? [] : row.map((other, i) => [other, i - here]).filter(([other, off]) => off && Math.abs(off) <= 7 && Math.abs(shape(other).y - mark.y) <= 4);
     drop();
     const moved = [dot, ...beside.map(([other]) => other)];
+    dot.style.setProperty('--grown', still.matches ? 1 : grow);
     if (!still.matches) dot.style.scale = grow;
     for (const [other, off] of beside) other.style.translate = `${Math.sign(off) * room * Math.exp(-(Math.abs(off) - 1) / 2.6)}px 0`;
     dot.classList.add('is-picked');
@@ -519,7 +561,7 @@
     // stay on that side while it goes along a row.
     if (by !== 'mouse') under = false;
     else if (line !== before) under = drift < -2;
-    const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 10, address: score.dataset.score };
+    const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 13, address: score.dataset.score };
     picked = mine;
     if (by === 'keys') dot.scrollIntoView({ block: 'nearest' });
     sentencesOf(mine.address).then((marks) => {
@@ -560,12 +602,15 @@
 
   // Not every browser says on a click whether it was a finger.
   let hand = 'mouse';
-  addEventListener('pointerdown', (e) => { hand = e.pointerType; }, { passive: true });
+  // A finger picks a dot by a tap, or once it slides along a row: one that
+  // scrolls the page from there wants none.
+  let down = null;
+  addEventListener('pointerdown', (e) => { hand = e.pointerType; down = e; }, { passive: true });
 
   // In the contents that open on a phone a whole row is a link, dots and all.
   const TALKS = ':is(.is-poster, .is-passage, .rail .is-contents)';
-  const nearest = (e, on = e.target) => {
-    const holder = on instanceof Element && on.closest(`${TALKS} .marks`);
+  const nearest = (e) => {
+    const holder = e.target instanceof Element && e.target.closest(`${TALKS} .marks`);
     if (!holder) return null;
     let best = null;
     let least = 26;
@@ -577,24 +622,20 @@
     return best;
   };
   let last = { clientX: 0, clientY: 0, timeStamp: 0 };
-  let speed = 0;
   document.addEventListener('pointermove', (e) => {
     // Which way the hand is going, up or down, over its last few moves.
     const rested = e.timeStamp - last.timeStamp > 120;
     drift = (rested ? 0 : drift * 0.6) + Math.max(-6, Math.min(6, e.clientY - last.clientY));
-    speed = rested ? 0 : speed * 0.6 + 0.4 * Math.hypot(e.clientX - last.clientX, e.clientY - last.clientY) / Math.max(1, e.timeStamp - last.timeStamp);
     last = e;
-    if ((e.pointerType === 'touch' && !e.buttons) || root.classList.contains('playing')) return;
-    let dot = nearest(e);
-    // The words stay for a hand that comes to rest on them. One that goes on
-    // over them is on its way to what lies beneath, and gets it.
-    if (say.contains(e.target)) {
-      entered ??= e;
-      if (speed > 0.3 && Math.hypot(e.clientX - entered.clientX, e.clientY - entered.clientY) > 12) {
-        drop();
-        dot = nearest(e, document.elementFromPoint(e.clientX, e.clientY));
+    if (root.classList.contains('playing')) return;
+    if (e.pointerType === 'touch') {
+      if (!e.buttons) return;
+      if (down) {
+        if (Math.abs(e.clientX - down.clientX) < 8) return;
+        down = null;
       }
-    } else entered = null;
+    }
+    const dot = nearest(e);
     if (dot) pick(dot, e.pointerType);
     else if (picked && e.pointerType !== 'touch') {
       // The words can be reached for and stay while the pointer is on them.
@@ -659,7 +700,7 @@
     const stops = memory.get('fe-stops') || {};
     all('[data-post]').forEach((entry) => {
       const stopped = stops[entry.dataset.post];
-      all('.is-here, .is-aside', entry).forEach((dot) => dot.classList.remove('is-here', 'is-aside'));
+      all('.is-here, .is-aside', entry).forEach((dot) => dot.classList.remove('is-here', 'is-aside', 'is-short'));
       if (stopped) all('[data-score]', entry).forEach((score) => stand(all('.marks i', score), stopped.at, true));
       const resume = one('.resume', entry);
       if (!resume) return;
@@ -699,8 +740,6 @@
     tools.className = 'code-tools';
     const wrap = document.createElement('button');
     wrap.type = 'button';
-    wrap.textContent = 'Wrap lines';
-    wrap.setAttribute('aria-label', `Wrap lines, ${called}`);
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.textContent = 'Copy';
@@ -740,7 +779,8 @@
       box.classList.add('is-set');
       const over = pre.scrollWidth > pre.clientWidth + 1;
       wrap.hidden = !over;
-      wrap.setAttribute('aria-pressed', String(over && wrapping()));
+      wrap.textContent = wrapping() ? 'Unwrap lines' : 'Wrap lines';
+      wrap.setAttribute('aria-label', `${wrap.textContent}, ${called}`);
       box.classList.toggle('is-wrapped', over && wrapping());
       box.classList.toggle('is-over', over && !wrapping());
       // Something to stop at with the keyboard only where it can be scrolled.
