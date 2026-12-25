@@ -546,11 +546,10 @@
     // On a reload or on the way back the browser returns to where the reader
     // was, which may be far from the place in the address.
     const back = /^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type);
-    const sent = !back && fromAddress(true);
+    const moved = () => root.classList.contains('has-moved');
+    const sent = !back && !moved() && fromAddress(true);
     if (!back && location.hash) {
-      let moved = false;
-      for (const kind of ['wheel', 'touchstart', 'mousedown', 'keydown']) addEventListener(kind, () => { moved = true; }, { passive: true, once: true });
-      const again = () => { if (!moved) settle(); };
+      const again = () => { if (!moved()) settle(); };
       requestAnimationFrame(again);
       loaded.then(again);
       document.fonts?.ready.then(() => requestAnimationFrame(again));

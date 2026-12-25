@@ -177,7 +177,7 @@ h1, h2, h3, p { margin: 0; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.125rem 1.25rem;
+  gap: 0.125rem min(1.25rem, 4.4vw);
   color: var(--ink-2);
   font: 400 0.9375rem/1.5 var(--sans);
   font-variant-numeric: tabular-nums;

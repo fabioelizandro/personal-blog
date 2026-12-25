@@ -9,6 +9,10 @@
     if (JSON.parse(localStorage.getItem('fe-stops'))?.[location.pathname]) root.classList.add('has-stop');
   } catch { /* storage is off: the system's theme is used */ }
 
+  // Whoever has begun to move about is not to be taken to the place in the
+  // address any more, and may have begun before the rest of the script is here.
+  for (const kind of ['wheel', 'touchmove', 'mousedown', 'keydown']) addEventListener(kind, () => root.classList.add('has-moved'), { passive: true, once: true });
+
   // Between pages only what is on the screen travels. Anything else with a name
   // would fly in from thousands of pixels away.
   let left = [];
