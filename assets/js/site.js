@@ -744,9 +744,11 @@
     for (const [other, off] of beside) other.style.setProperty('--push', `${Math.sign(off) * room * spread(Math.abs(off) - 1) + push * (off < 0 ? 1 : spread(off))}px`);
     dot.classList.add('is-picked');
     // Its words open on the side the pointer came from, never in its way, and
-    // stay on that side while it goes along a row. In a list they keep clear of
-    // the title the row belongs to, just above it.
-    if (thread) under = true;
+    // stay on that side while it goes along a row. By the last row there is room
+    // below, and they keep clear of the rest of the score, or in a list of the
+    // title just above it. A finger comes from below.
+    const last = shape(dots.at(-1)).y - mark.y <= 4;
+    if (thread || (last && !touch)) under = true;
     else if (by !== 'mouse') under = false;
     else if (line !== lineBefore) under = drift < -2;
     const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 13, address: score.dataset.score };
