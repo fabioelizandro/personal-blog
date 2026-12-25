@@ -12,7 +12,7 @@
   {{- $row := 0.0 }}{{ range .marks }}{{ $row = add $row .size (cond .last 0.5 0.18) }}{{ end -}}
   {{- $longest = math.Max $longest $row -}}
 {{- end -}}
-<ol class="score {{ .class }}" data-score="{{ .page.RelPermalink }}" style="--longest:{{ printf "%.1f" (add $longest 0.2) }}">
+<ol class="score {{ .class }}"{{ if not .here }} aria-label="Sections of {{ .page.Title }}"{{ end }} data-score="{{ .page.RelPermalink }}" style="--longest:{{ printf "%.1f" (add $longest 0.2) }}">
   {{- $travels := .travels }}{{ $loose := eq .class "is-poster" }}
   {{- range $i, $_ := $sections }}
   <li class="stave">

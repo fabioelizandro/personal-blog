@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T06:10:01.000Z",
+  "generatedAt": "2026-12-25T06:51:45.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -838,7 +838,7 @@
       },
       {
         "name": "The Where They Read Rule",
-        "body": "The place kept is the last one where the reader stayed for a second and a half, not where the page stood as they left: whoever scrolls up to the menu or down to the foot has not read what went by. A post is done with only when someone has read their way to its end. It is found again by its words, and failing them by its section, so it still holds when the post has been edited since. In a listing the line of code is kept too, and a phone turned on its side stays at that line.",
+        "body": "The place kept is the last one where the reader stayed for a second and a half, not where the page stood as they left: whoever scrolls up to the menu or down to the foot has not read what went by. A post is done with only when someone has read their way to its end. It is found again by its words, and failing them by its section, so it still holds when the post has been edited since. In a listing the line of code is kept too. A phone turned on its side keeps the first line in sight, and turned back it stands where it stood.",
         "section": "motion"
       },
       {
@@ -864,6 +864,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "484d6e69f92517063792dfc40975ae65a72a928adc278f56a33aa4a1b36cdd7e"
+    "digest": "6688060983cfd4c41bb1072d5d2b93031ed3b9764cdeb2f3bce50b2b2ba4706e"
   }
 }

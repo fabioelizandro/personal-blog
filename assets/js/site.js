@@ -250,6 +250,7 @@
     const staves = all('.score', piece).map((score) => all('.stave', score));
     const strip = one('.strip');
     const stripName = one('.strip-text');
+    const stripLeft = one('.strip-left');
     const contents = one('.contents');
     const rail = one('.rail');
     const stripWord = stripName?.textContent;
@@ -264,7 +265,11 @@
     let queued = false;
     let held = null;
     let wide = innerWidth;
-    let seat = 0;
+    // How far down the page the window was last, how much of its top the strip
+    // covers, and what turning the phone has done to that.
+    let stood = 0;
+    let roof = 0;
+    let trip = null;
     let turned = null;
     // The place the address names, by its first mark and its section.
     let named = null;
@@ -275,21 +280,46 @@
 
     const opensNamed = !!staves[0]?.length && one('a', staves[0][0]).hash !== '#opening';
 
+    // A phone turned on its side, or a window made narrower, keeps the line that
+    // was the first in sight, as long as that leaves the sentence being read well
+    // inside the window. Turned back at once, it all stands as it did.
+    const placeOf = (mark, line) => rows[mark][line] ?? begins[mark];
+    const SOFT = 12; // the edge of the strip, where the text fades
+    const inSight = () => {
+      if (at < 1) return null;
+      const edge = stood + roof + SOFT;
+      const found = ends.findIndex((end) => end > edge);
+      const mark = found < 0 ? marks.length - 1 : found;
+      const within = Math.max(begins[mark], Math.min(ends[mark], edge));
+      return { at, row, mark, line: rows[mark].findLastIndex((top) => top <= edge + 1), part: (within - begins[mark]) / (ends[mark] - begins[mark]), beyond: edge - within };
+    };
     const measure = () => {
+      if (innerWidth !== wide) {
+        const home = trip?.wide === innerWidth && Math.abs(trip.to - stood) < 4 ? trip.from : null;
+        const was = turned ?? inSight();
+        turned = was && { ...was, home };
+        const mine = turned;
+        trip = { wide, from: stood, to: NaN };
+        wide = innerWidth;
+        // The code is wrapped anew a moment later, and it all stays there
+        // through that too.
+        setTimeout(() => { if (turned === mine) turned = null; }, 400);
+      }
       const boxes = marks.map((mark) => [...rangeOf(mark).getClientRects()]);
       begins = boxes.map((of) => (of.length ? of[0].top + scrollY : 0));
       ends = boxes.map((of) => (of.length ? of.at(-1).bottom + scrollY : 0));
       rows = marks.map((mark) => (mark.element ? all('.line', mark.element).map((line) => line.getBoundingClientRect().top + scrollY) : []));
-      // A phone turned on its side, or a window made narrower, keeps the
-      // sentence, or the line of code, where it was. The code is wrapped anew a
-      // moment later, and it stays there through that too.
-      if (innerWidth !== wide) {
-        wide = innerWidth;
-        const was = { at, row, seat };
-        if (at > 0) turned = was;
-        setTimeout(() => { if (turned === was) turned = null; }, 400);
+      roof = strip?.offsetHeight ?? 0;
+      if (turned) {
+        const { mark, line, part, beyond, home } = turned;
+        let edge = rows[mark][line] ?? begins[mark] + part * (ends[mark] - begins[mark]) + beyond;
+        // Within a sentence, from the start of a line.
+        const begun = !marks[mark].element && !beyond && boxes[mark].findLast(({ top }) => top + scrollY <= edge + 1);
+        if (begun) edge = begun.top + scrollY;
+        scrollTo({ top: home ?? Math.max(edge - roof - SOFT, placeOf(turned.at, turned.row) - innerHeight * 0.75), behavior: 'instant' });
+        held = { mark: turned.at, row: turned.row, y: scrollY };
+        trip.to = scrollY;
       }
-      if (turned) scrollTo({ top: (rows[turned.at][turned.row] ?? begins[turned.at]) - turned.seat * innerHeight, behavior: 'instant' });
       follow();
     };
     const follow = () => {
@@ -314,12 +344,11 @@
         const along = Math.max(0, Math.min(1, (line - begins[next]) / (ends[next] - begins[next])));
         for (const dots of scores) dots[next].style.setProperty('--along', seatOn(dots[next], along).toFixed(3));
       }
-      if (next !== at) show(next);
+      const moves = next !== at;
+      if (moves) show(next);
       row = held?.row ?? Math.max(0, (rows[next] || []).findLastIndex((top) => top <= line));
-      if (begins[next]) {
-        seat = ((rows[next][row] ?? begins[next]) - scrollY) / tall;
-        rest();
-      }
+      if (begins[next]) rest();
+      stood = scrollY;
       const nowIn = Math.max(0, firsts.findLastIndex((first) => first <= next));
       // Whoever has read on has left the place in the address, and what they share
       // from here is the post.
@@ -329,7 +358,9 @@
       }
       // Before a named first section begins to be read, the line says what it is.
       const inside = nowIn > 0 || (next > 0 && opensNamed);
-      if (nowIn !== section || inside !== within) name(nowIn, inside);
+      const enters = nowIn !== section || inside !== within;
+      if (enters) name(nowIn, inside);
+      if (enters || moves) tell();
     };
     const hold = (mark, line) => {
       const mine = { mark, row: line, y: null };
@@ -398,6 +429,23 @@
       }
       at = next;
     };
+    // The strip says which section this is and how long it is to the end, by the
+    // length of what is left.
+    const long = marks.map((mark) => mark.element?.textContent.length ?? mark.to - mark.from);
+    const sum = (of) => of.reduce((all, one) => all + one, 0);
+    let said = '';
+    const tell = () => {
+      if (!stripName) return;
+      const title = one('.stave-name', staves[0][section]).textContent;
+      const minutes = stripLeft && Math.max(1, Math.round(stripLeft.dataset.minutes * sum(long.slice(at)) / sum(long)));
+      const left = minutes && !nearEnd(at) ? `${minutes} min left` : '';
+      const says = within ? [`${stripWord}: ${title}`, left].filter(Boolean).join(', ') : '';
+      if (says === said) return;
+      said = says;
+      stripName.textContent = within ? title : stripWord;
+      if (stripLeft) stripLeft.textContent = within ? left : '';
+      says ? strip.setAttribute('aria-label', says) : strip.removeAttribute('aria-label');
+    };
     const name = (nowIn, inside) => {
       section = nowIn;
       within = inside;
@@ -406,11 +454,6 @@
           stave.classList.toggle('is-current', i === section);
           i === section ? one('a', stave).setAttribute('aria-current', 'location') : one('a', stave).removeAttribute('aria-current');
         });
-      }
-      if (stripName) {
-        const title = one('.stave-name', staves[0][section]).textContent;
-        stripName.textContent = within ? title : stripWord;
-        within ? strip.setAttribute('aria-label', `${stripWord}: ${title}`) : strip.removeAttribute('aria-label');
       }
       // A contents longer than the window keeps the current section in sight.
       const stave = staves[0]?.[section];
@@ -535,16 +578,6 @@
     }
 
     if (contents) {
-      // How long it is to the end from here, by the length of what is left.
-      const toGo = () => {
-        const says = one('.to-go', contents);
-        const long = marks.map((mark) => mark.element?.textContent.length ?? mark.to - mark.from);
-        const sum = (of) => of.reduce((all, one) => all + one, 0);
-        const minutes = Math.round(says.dataset.minutes * sum(long.slice(Math.max(0, at))) / sum(long));
-        const span = `about ${minutes > 1 ? `${minutes}\u00a0minutes` : 'a\u00a0minute'}`;
-        says.textContent = nearEnd(at) ? '' : `, ${span} from the end`;
-        one('.left-aloud', contents).textContent = nearEnd(at) ? '' : `${span[0].toUpperCase()}${span.slice(1)} left`;
-      };
       // It opens from the strip, wherever the strip is, and scrolls where it is
       // longer than the room below. Only where there is hardly any does the strip
       // go to the top of the window first, and back again if nothing was chosen.
@@ -556,7 +589,6 @@
           before = null;
           return;
         }
-        toGo();
         const { top, bottom } = strip.getBoundingClientRect();
         if (innerHeight - bottom < 240 && top > 0) {
           before = scrollY;
@@ -571,13 +603,27 @@
         if (e.newState === 'open' && now?.offsetTop + now?.offsetHeight > contents.clientHeight) contents.scrollTop = now.offsetTop - (contents.clientHeight - now.offsetHeight) / 2;
       });
       contents.addEventListener('click', (e) => { if (e.target.closest('a')) { before = null; contents.hidePopover?.(); } });
-      // Going back from the strip with the keyboard only closes them: what comes
-      // before it is under them.
+      // With the keyboard, what comes after the strip and the contents is what
+      // stands under them, and not the start of the text. Going back from the
+      // strip only closes them: what comes before it is under them.
+      const isOpen = () => contents.matches(':popover-open');
+      const reach = (within) => all('a[href], button, [tabindex="0"]', within).filter((stop) => stop.getClientRects().length);
+      const goOn = (e) => {
+        const under = strip.getBoundingClientRect().bottom;
+        const next = reach(document).find((stop) => !contents.contains(stop) && stop !== strip && stop.getBoundingClientRect().top >= under);
+        if (!next) return;
+        e.preventDefault();
+        if (isOpen()) contents.hidePopover();
+        next.focus();
+      };
       strip?.addEventListener('keydown', (e) => {
-        if (e.key !== 'Tab' || !e.shiftKey || !contents.matches(':popover-open')) return;
+        if (e.key !== 'Tab') return;
+        if (!e.shiftKey) { if (!isOpen()) goOn(e); return; }
+        if (!isOpen()) return;
         e.preventDefault();
         contents.hidePopover();
       });
+      contents.addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && e.target === reach(contents).at(-1)) goOn(e); });
       contents.addEventListener('focusout', (e) => { if (e.relatedTarget && !contents.contains(e.relatedTarget) && e.relatedTarget !== strip) contents.hidePopover?.(); });
     }
   }
@@ -930,7 +976,8 @@
       const over = pre.scrollWidth > pre.clientWidth + 1;
       wrap.hidden = !over;
       wrap.textContent = wrapping() ? 'Unwrap lines' : 'Wrap lines';
-      wrap.setAttribute('aria-label', `${wrap.textContent}, ${called}`);
+      // It does it to all of them at once.
+      wrap.setAttribute('aria-label', `${wrap.textContent}${listings.length > 1 ? ' in all code' : `, ${called}`}`);
       box.classList.toggle('is-wrapped', over && wrapping());
       box.classList.toggle('is-over', over && !wrapping());
       // Something to stop at with the keyboard only where it can be scrolled.

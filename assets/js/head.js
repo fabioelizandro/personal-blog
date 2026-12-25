@@ -230,8 +230,10 @@
     change.ready.then(() => {
       // A line that moves up beside another first goes to the end of it, and only
       // then up: what holds it down follows it at first, and lets go late.
+      // The two together leave it where it is, so neither may be dropped for
+      // being over.
       for (const { name, down } of folds) {
-        const hold = (y, duration, easing) => root.animate({ translate: ['0 0', `0 ${y}px`] }, { duration, easing, composite: 'add', fill: 'both', pseudoElement: `::view-transition-group(${name})` });
+        const hold = (y, duration, easing) => root.animate({ translate: ['0 0', `0 ${y}px`] }, { duration, easing, composite: 'add', fill: 'both', pseudoElement: `::view-transition-group(${name})` }).persist();
         hold(down, 300, 'cubic-bezier(0.25, 0.1, 0.1, 1)');
         hold(-down, 390, 'cubic-bezier(0.75, 0, 0.3, 1)');
       }

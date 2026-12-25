@@ -15,13 +15,12 @@
         {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     <button class="strip" type="button" popovertarget="contents">
-        <span class="strip-name"><span class="strip-text">In this {{ cond $isPost "post" "page" }}</span></span>
+        <span class="strip-name"><span class="strip-text">In this {{ cond $isPost "post" "page" }}</span>{{ if gt .ReadingTime 1 }}<span class="strip-left" data-minutes="{{ .ReadingTime }}"></span>{{ end }}</span>
         {{ partial "score/line.html" (dict "page" . "class" "is-strip" "fit" true) }}
     </button>
     <nav class="contents" id="contents" popover aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true) }}
-        <p class="hint" aria-hidden="true">{{ partial "score/key.html" (slice .) }} <span class="kind">The yellow one is you<span class="to-go" data-minutes="{{ .ReadingTime }}"></span>.</span></p>
-        <p class="left-aloud visually-hidden"></p>
+        <p class="hint" aria-hidden="true">{{ partial "score/key.html" (slice .) }} <span class="kind">The yellow one is you.</span> <span class="hint-touch">Tap a heading twice to copy its link.</span></p>
         {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     {{- /* A heading becomes a link to itself, unless it already holds one. It is done here and not in a Markdown hook, so that feeds and summaries stay plain. */}}
