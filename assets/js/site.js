@@ -36,6 +36,8 @@
     aloudTimer = setTimeout(() => { aloudEl.textContent = ''; }, 3000);
   };
 
+  // What takes time waits for a page change that needs all of it.
+  const arrival = root.arrival || Promise.resolve();
   // Until everything has arrived a page goes to its places at once, for a slow
   // scroll would miss what still moves.
   const loaded = new Promise((done) => { document.readyState === 'complete' ? done() : addEventListener('load', done, { once: true }); });
@@ -244,6 +246,7 @@
   const prose = piece && one('.prose', piece);
   const path = piece?.dataset.piece;
   let goTo = null;
+  let nameAt = null;
   if (prose) {
     const marks = readMarks(prose);
     const scores = all('.score, .score-line', piece).map((score) => all('.marks i', score)).filter((dots) => dots.length === marks.length);
@@ -461,20 +464,23 @@
     };
     if (scores.length && staves[0]?.length) {
       addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(follow); } }, { passive: true });
-      new ResizeObserver(measure).observe(prose);
-      document.fonts?.ready.then(measure);
+      arrival.then(() => {
+        new ResizeObserver(measure).observe(prose);
+        document.fonts?.ready.then(measure);
+      });
     }
 
     // The place in the address, which someone may have cut short on the way.
     const asked = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
     // Going to a section, from the contents or by its address.
-    const toSection = (id) => {
-      const i = (staves[0] || []).findIndex((stave) => decodeURIComponent(one('a', stave).hash) === `#${id}`);
+    nameAt = (id) => {
+      const section = (staves[0] || []).findIndex((stave) => decodeURIComponent(one('a', stave).hash) === `#${id}`);
       const place = document.getElementById(id);
-      const mark = i >= 0 ? firsts[i] : marks.findIndex((of) => place && place.compareDocumentPosition(of.element || of.nodes[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
-      named = mark >= 0 ? { mark, section: i } : null;
-      if (i >= 0) hold(mark);
+      const mark = section >= 0 ? firsts[section] : marks.findIndex((of) => place && place.compareDocumentPosition(of.element || of.nodes[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+      named = mark >= 0 ? { mark, section } : null;
+      return named;
     };
+    const toSection = (id) => { if (nameAt(id)?.section >= 0) hold(named.mark); };
     all('.stave-name', piece).forEach((link) => link.addEventListener('click', () => { toSection(decodeURIComponent(link.hash.slice(1))); yields(); }));
 
     // Going to a sentence: it is brought to the eye and lit for a moment, and
@@ -744,11 +750,11 @@
     dot.classList.add('is-picked');
     // Its words open on the side the pointer came from, never in its way, and
     // stay on that side while it goes along a row. By the last row there is room
-    // below, and they keep clear of the rest of the score, or in a list of the
-    // title just above it. A finger comes from below.
+    // below, and they keep clear of the rest of the score. In a list, and with
+    // the keyboard, they keep clear of the title above. A finger comes from below.
     const last = shape(dots.at(-1)).y - mark.y <= 4;
-    if (thread || (last && !touch)) under = true;
-    else if (by !== 'mouse') under = false;
+    if (thread || (!touch && (last || by !== 'mouse'))) under = true;
+    else if (touch) under = false;
     else if (line !== lineBefore) under = drift < -2;
     const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 13, address: score.dataset.score };
     picked = mine;
@@ -928,63 +934,66 @@
     held.append(range.extractContents());
     line.append(held);
   };
-  const listings = all('.code').map((box, i, every) => {
-    // Several listings on a page are told apart by their names.
-    const called = `${box.dataset.lang}${box.dataset.lang === 'Code' ? '' : ' code'}${every.length > 1 ? `, ${i + 1} of ${every.length}` : ''}`;
-    const pre = one('pre', box);
-    const code = one('code', pre);
-    const tools = document.createElement('div');
-    tools.className = 'code-tools';
-    const wrap = document.createElement('button');
-    wrap.type = 'button';
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.textContent = 'Copy';
-    copy.setAttribute('aria-label', `Copy ${called}`);
-    let copyTimer;
-    copy.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(code.textContent);
-        copy.textContent = 'Copied';
-        aloud('Code copied');
-      } catch {
-        getSelection().selectAllChildren(code);
-        copy.textContent = 'Selected';
-        whisper('Selected. Press Ctrl or Cmd and C to copy.');
-      }
-      clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
+  arrival.then(() => {
+    const listings = all('.code').map((box, i, every) => {
+      // Several listings on a page are told apart by their names.
+      const called = `${box.dataset.lang}${box.dataset.lang === 'Code' ? '' : ' code'}${every.length > 1 ? `, ${i + 1} of ${every.length}` : ''}`;
+      const pre = one('pre', box);
+      const code = one('code', pre);
+      const tools = document.createElement('div');
+      tools.className = 'code-tools';
+      const wrap = document.createElement('button');
+      wrap.type = 'button';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.textContent = 'Copy';
+      copy.setAttribute('aria-label', `Copy ${called}`);
+      let copyTimer;
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          copy.textContent = 'Copied';
+          aloud('Code copied');
+        } catch {
+          getSelection().selectAllChildren(code);
+          copy.textContent = 'Selected';
+          whisper('Selected. Press Ctrl or Cmd and C to copy.');
+        }
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
+      });
+      tools.append(wrap, copy);
+      box.prepend(tools);
+      // A wrapped line hangs from its own indent, further in than the code it opens,
+      // so that it is not read as a new one. The brace that ends it comes along with
+      // the word before.
+      all('.line', code).forEach((line) => {
+        const brace = /\S( [{([]\n?)$/.exec(line.textContent);
+        if (brace) holdTogether(line, brace[1].length);
+        const [, tabs, spaces] = /^(\t*)( *)/.exec(line.textContent);
+        line.style.setProperty('--tabs', tabs.length);
+        line.style.setProperty('--spaces', spaces.length);
+      });
+      return { box, pre, wrap, called };
     });
-    tools.append(wrap, copy);
-    box.prepend(tools);
-    // A wrapped line hangs from its own indent, further in than the code it opens,
-    // so that it is not read as a new one. The brace that ends it comes along with
-    // the word before.
-    all('.line', code).forEach((line) => {
-      const brace = /\S( [{([]\n?)$/.exec(line.textContent);
-      if (brace) holdTogether(line, brace[1].length);
-      const [, tabs, spaces] = /^(\t*)( *)/.exec(line.textContent);
-      line.style.setProperty('--tabs', tabs.length);
-      line.style.setProperty('--spaces', spaces.length);
-    });
-    return { box, pre, wrap, called };
-  });
-  if (listings.length) {
+    if (!listings.length) return;
     // Offered only where a line runs out of the window, and remembered.
-    const fit = () => listings.forEach(({ box, pre, wrap, called }) => {
-      box.classList.remove('is-wrapped', 'is-over');
-      box.classList.add('is-set');
-      const over = pre.scrollWidth > pre.clientWidth + 1;
-      wrap.hidden = !over;
-      wrap.textContent = wrapping() ? 'Unwrap lines' : 'Wrap lines';
-      // It does it to all of them at once.
-      wrap.setAttribute('aria-label', `${wrap.textContent}${listings.length > 1 ? ' in all code' : `, ${called}`}`);
-      box.classList.toggle('is-wrapped', over && wrapping());
-      box.classList.toggle('is-over', over && !wrapping());
-      // Something to stop at with the keyboard only where it can be scrolled.
-      const names = { tabindex: '0', role: 'group', 'aria-label': called };
-      for (const [name, value] of Object.entries(names)) over && !wrapping() ? pre.setAttribute(name, value) : pre.removeAttribute(name);
-    });
+    const fit = () => {
+      for (const { box } of listings) { box.classList.remove('is-wrapped', 'is-over'); box.classList.add('is-set'); }
+      const overs = listings.map(({ pre }) => pre.scrollWidth > pre.clientWidth + 1);
+      listings.forEach(({ box, pre, wrap, called }, i) => {
+        const over = overs[i];
+        wrap.hidden = !over;
+        wrap.textContent = wrapping() ? 'Unwrap lines' : 'Wrap lines';
+        // It does it to all of them at once.
+        wrap.setAttribute('aria-label', `${wrap.textContent}${listings.length > 1 ? ' in all code' : `, ${called}`}`);
+        box.classList.toggle('is-wrapped', over && wrapping());
+        box.classList.toggle('is-over', over && !wrapping());
+        // Something to stop at with the keyboard only where it can be scrolled.
+        const names = { tabindex: '0', role: 'group', 'aria-label': called };
+        for (const [name, value] of Object.entries(names)) over && !wrapping() ? pre.setAttribute(name, value) : pre.removeAttribute(name);
+      });
+    };
     listings.forEach(({ wrap }) => wrap.addEventListener('click', () => {
       // The listings above change their height as well, and this one stays put.
       const { top } = wrap.getBoundingClientRect();
@@ -996,7 +1005,7 @@
     let width = 0;
     new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; fit(); } }).observe(root);
     document.fonts?.ready.then(fit);
-  }
+  });
 
   /* ---------- Links to a section ----------
      A heading is a link to itself, and pressing it copies the address and leaves
@@ -1015,11 +1024,12 @@
       return;
     }
     touched = null;
+    history.replaceState(history.state, '', anchor.hash);
+    nameAt?.(anchor.parentElement.id);
     try {
       await navigator.clipboard.writeText(anchor.href);
       whisper('Link to this section copied');
     } catch {
-      history.replaceState(history.state, '', anchor.hash);
       whisper('The link to this section is in the address bar');
     }
   });

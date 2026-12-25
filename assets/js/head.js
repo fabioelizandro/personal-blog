@@ -46,6 +46,7 @@
     return { x: box.left + dx * size, y: box.bottom - dy * size, small: dr * size, size, bottom: box.bottom };
   };
   const atFoot = (end) => end?.getBoundingClientRect().top < innerHeight * 0.9;
+  const FOOT = `fe-foot ${location.pathname}`;
   // Whoever leaves from the foot of a page stands on its last full stop, grown
   // into a ground. On the next page it gathers into the one that closes the title.
   // On the way back that one grows again into the ground.
@@ -55,7 +56,11 @@
     const end = document.querySelector('.end');
     const top = end?.getBoundingClientRect().top;
     if (!atFoot(end)) return;
-    try { sessionStorage.setItem('fe-ground', JSON.stringify([parseFloat(getComputedStyle(end).getPropertyValue('--r')), top, end.querySelector('.is-leaving')?.getBoundingClientRect().bottom || 0])); } catch { return; }
+    const wide = parseFloat(getComputedStyle(end).getPropertyValue('--r'));
+    try {
+      sessionStorage.setItem('fe-ground', JSON.stringify([wide, top, end.querySelector('.is-leaving')?.getBoundingClientRect().bottom || 0]));
+      sessionStorage.setItem(FOOT, wide / innerWidth);
+    } catch { return; }
     end.classList.add('is-ground');
   };
   // One title goes from page to page: the one that was pressed, or the one the
@@ -149,16 +154,22 @@
     frames[20].backgroundColor = 'var(--mark)';
     return frames;
   };
-  const groundOf = (end) => [parseFloat(getComputedStyle(end).getPropertyValue('--r')), end.getBoundingClientRect().top];
+  // How wide a ground is follows the scroll, which a page just opened does not
+  // know yet, so one that was left from its foot has kept it.
+  const groundOf = (end) => {
+    let kept = 0;
+    try { kept = sessionStorage.getItem(FOOT) * innerWidth; } catch { /* storage is off */ }
+    return [kept || parseFloat(getComputedStyle(end).getPropertyValue('--r')), end.getBoundingClientRect().top];
+  };
   const gather = (ground, titled, met) => {
     if (!ground) return;
     const stop = document.querySelector('h1 .stop');
     const end = document.querySelector('.end');
-    root.classList.add('gathering');
+    // All that is to be measured is measured first: this is the moment it moves.
+    const seat = stop && !away(stop) && seatOf(stop);
     root.classList.toggle('titled', titled);
-    const seen = stop && !away(stop);
-    if (!seen) {
-      root.classList.remove('gathering');
+    root.classList.toggle('gathering', Boolean(seat));
+    if (!seat) {
       // No title in sight: the ground becomes the one this page stands on, or
       // goes with the text.
       const [wide, top] = ground;
@@ -169,7 +180,7 @@
       return;
     }
     // It arrives with some speed left, which the landing takes up.
-    moveGround(wayOf(ground, seatOf(stop)), { duration: titled ? 350 : 280, easing: 'cubic-bezier(0.3, 0, 0.65, 0.85)' }).finished.then(() => root.classList.add('gathered')).catch(() => {});
+    moveGround(wayOf(ground, seat), { duration: titled ? 350 : 280, easing: 'cubic-bezier(0.3, 0, 0.65, 0.85)' }).finished.then(() => root.classList.add('gathered')).catch(() => {});
   };
   const growBack = (stop) => {
     const end = document.querySelector('.end');
@@ -205,6 +216,9 @@
     deep = /^#s([3-9]|\d\d+)$/.test(location.hash);
     takeBack();
     const ground = take('fe-ground');
+    // From the foot of a page to the top of another there is time for the rest of
+    // the script once the ground has gathered.
+    if (ground && !location.hash) root.arrival = change.finished.catch(() => {});
     const stop = take('fe-stop');
     const end = document.querySelector('.end');
     const first = document.querySelector('h1 .stop');
@@ -237,14 +251,16 @@
       // The two together leave it where it is, so neither may be dropped for
       // being over.
       for (const { name, down } of folds) {
-        const hold = (y, duration, easing) => root.animate({ translate: ['0 0', `0 ${y}px`] }, { duration, easing, composite: 'add', fill: 'both', pseudoElement: `::view-transition-group(${name})` }).persist();
-        hold(down, 300, 'cubic-bezier(0.25, 0.1, 0.1, 1)');
-        hold(-down, 390, 'cubic-bezier(0.75, 0, 0.3, 1)');
+        const hold = (y, delay, duration, easing) => root.animate({ translate: ['0 0', `0 ${y}px`] }, { delay, duration, easing, composite: 'add', fill: 'both', pseudoElement: `::view-transition-group(${name})` }).persist();
+        hold(down, 0, 300, 'cubic-bezier(0.25, 0.1, 0.1, 1)');
+        hold(-down, 110, 310, 'cubic-bezier(0.75, 0, 0.3, 1)');
       }
       // The new text waits for a title or a score on its way to its place.
-      const goes = (what) => document.getAnimations().some((a) => a.effect.pseudoElement?.startsWith(`::view-transition-group(${what}`));
-      root.classList.toggle('carries', goes('title') || goes('row'));
-      grows ? growBack(stop) : gather(ground, goes('title'), met);
+      const travels = document.getAnimations().map((a) => a.effect.pseudoElement);
+      const goes = (what) => travels.some((name) => name?.startsWith(`::view-transition-group(${what}`));
+      const titled = goes('title');
+      grows ? growBack(stop) : gather(ground, titled, met);
+      root.classList.toggle('carries', titled || goes('row'));
     }).catch(() => {});
     change.finished.finally(() => {
       deep = false;

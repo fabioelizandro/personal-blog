@@ -182,7 +182,7 @@ h1, h2, h3, p { margin: 0; }
   font: 400 0.9375rem/1.5 var(--sans);
   font-variant-numeric: tabular-nums;
 }
-.meta a { color: var(--ink); font-weight: 500; }
+.meta a { padding-block: 0.125rem; color: var(--ink); font-weight: 500; }
 .tag { padding: 0.0625rem 0.625rem; border: 1px solid var(--mark-soft); border-radius: 999px; color: var(--accent); font-weight: 500; font-size: 0.8125rem; }
 
 /* ---------- Header ---------- */
@@ -544,11 +544,12 @@ h1, h2, h3, p { margin: 0; }
    from the first paint, so that nothing moves when its words arrive. */
 .opener .resume { flex-basis: 100%; min-width: 0; margin: 0.25rem 0 0; }
 .has-stop .opener .resume[hidden] { display: block; visibility: hidden; }
-.opener .resume a { position: relative; display: block; width: fit-content; max-width: 100%; margin: -0.6875rem 0; overflow: hidden; line-height: 2.75rem; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
-/* Tall for a finger, and no taller than its line when a ring is drawn round it. */
-.opener .resume a:focus-visible { min-height: 0; margin: 0; line-height: 1.375rem; }
+.opener .resume a { position: relative; display: block; width: fit-content; max-width: 100%; margin: -0.1875rem 0 -1.1875rem; padding: 0 0 1rem; overflow: hidden; line-height: 1.75rem; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
+/* Tall for a finger, downwards, for the name above it is a link too, and no
+   taller than its line when a ring is drawn round it. */
+.opener .resume a:focus-visible { margin: 0; padding: 0; line-height: 1.375rem; }
 @media (min-width: 64rem) {
-  .opener .resume a, .opener .resume a:focus-visible { margin: 0; overflow: visible; line-height: 1.5; white-space: normal; text-wrap: balance; }
+  .opener .resume a, .opener .resume a:focus-visible { margin: 0; padding: 0; overflow: visible; line-height: 1.5; white-space: normal; text-wrap: balance; }
   .opener .resume a::after { content: ""; position: absolute; inset: -0.25rem 0 -0.625rem; }
 }
 /* On the page that is not there, the full stop has come loose and rolled off. */
@@ -1084,7 +1085,7 @@ html:not(.js) .strip { display: none; }
   .site-nav a.is-active span::after { background: var(--reader); box-shadow: 0 0 0 1.5px Canvas, 0 0 0 3px CanvasText; }
   .marks { --mark: CanvasText; }
   .mark-fe, .mark-dot { fill: CanvasText; }
-  .is-current .stave-name { text-decoration: underline; }
+  .is-current .stave-name, .code-tools button { text-decoration: underline; }
   /* The colours are the reader's own, so there is no theme to choose. */
   .js .theme { display: none; }
   .strip, .code { border-block: 1px solid; }
