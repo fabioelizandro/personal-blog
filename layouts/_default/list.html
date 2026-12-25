@@ -1,7 +1,7 @@
 {{ define "main" }}
 <header class="opener">
     <h1>{{ partial "title.html" . }}</h1>
-    <p class="note" aria-hidden="true">Every dot is a sentence.</p>
+    <p class="note" aria-hidden="true">{{ partial "score/key.html" .RegularPagesRecursive }}</p>
 </header>
 {{ partial "by-year.html" .RegularPagesRecursive }}
 {{ end }}

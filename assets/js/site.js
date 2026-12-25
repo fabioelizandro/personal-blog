@@ -19,13 +19,22 @@
     whisperEl.textContent = text;
     whisperEl.classList.add('is-shown');
     clearTimeout(whisperTimer);
-    whisperTimer = setTimeout(() => whisperEl.classList.remove('is-shown'), 3200);
+    // Its words go once it has, or they would be read out at the end of the page.
+    whisperTimer = setTimeout(() => {
+      whisperEl.classList.remove('is-shown');
+      whisperTimer = setTimeout(() => { whisperEl.textContent = ''; }, 400);
+    }, 3200);
   };
   addEventListener('fe:whisper', (e) => whisper(e.detail));
 
   // The same for someone who listens: what has just changed, said once.
   const aloudEl = one('.aloud');
-  const aloud = (text) => { aloudEl.textContent = text; };
+  let aloudTimer;
+  const aloud = (text) => {
+    aloudEl.textContent = text;
+    clearTimeout(aloudTimer);
+    aloudTimer = setTimeout(() => { aloudEl.textContent = ''; }, 3000);
+  };
 
   // Until everything has arrived a page goes to its places at once, for a slow
   // scroll would miss what still moves.
@@ -141,7 +150,7 @@
     let before = 0;
     while (before <= 8 && beside(row[place - before - 1])) before += 1;
     const left = Math.min(1, Math.max(0, before - 1) / 8);
-    const rest = before ? 1 - left : 0;
+    const rest = 1 - left;
     const shares = new Map(rest ? [[here, rest]] : []);
     for (let i = 1; left - (i - 1) / 8 > 0; i += 1) shares.set(row[place - i], (i - 1) / 8 - left);
     for (let i = 1; 1 + rest - (i - 1) / 8 > 0 && beside(row[place + i]); i += 1) shares.set(row[place + i], 1 + rest - (i - 1) / 8);
@@ -222,7 +231,14 @@
     return range;
   };
 
-  const resumeWords = (stopped) => (stopped.in ? `Continue from “${stopped.in}”` : 'Continue where you stopped');
+  // The way back into a post, on its own page and on the lists.
+  const offer = (resume, address, stopped) => {
+    resume.hidden = !stopped;
+    if (!stopped) return;
+    const link = one('a', resume);
+    link.href = `${address}#s${stopped.at + 1}`;
+    link.textContent = stopped.in ? `Continue from “${stopped.in}”` : 'Continue where you stopped';
+  };
 
   /* ---------- Reading ----------
      The score beside the text fills as the text goes by. */
@@ -241,6 +257,9 @@
     const stripWord = stripName?.textContent;
     let ends = [];
     let begins = [];
+    // A listing is long, so there the line counts as well.
+    let rows = [];
+    let row = 0;
     let at = -1;
     let section = -1;
     let within = false;
@@ -248,6 +267,7 @@
     let held = null;
     let wide = innerWidth;
     let seat = 0;
+    let turned = null;
     // The place the address names, by its first mark and its section.
     let named = null;
 
@@ -261,12 +281,17 @@
       const boxes = marks.map((mark) => [...rangeOf(mark).getClientRects()]);
       begins = boxes.map((of) => (of.length ? of[0].top + scrollY : 0));
       ends = boxes.map((of) => (of.length ? of.at(-1).bottom + scrollY : 0));
+      rows = marks.map((mark) => (mark.element ? all('.line', mark.element).map((line) => line.getBoundingClientRect().top + scrollY) : []));
       // A phone turned on its side, or a window made narrower, keeps the
-      // sentence where it was.
+      // sentence, or the line of code, where it was. The code is wrapped anew a
+      // moment later, and it stays there through that too.
       if (innerWidth !== wide) {
         wide = innerWidth;
-        if (at > 0 && at < marks.length) scrollTo({ top: begins[at] - seat * innerHeight, behavior: 'instant' });
+        const was = { at, row, seat };
+        if (at > 0) turned = was;
+        setTimeout(() => { if (turned === was) turned = null; }, 400);
       }
+      if (turned) scrollTo({ top: (rows[turned.at][turned.row] ?? begins[turned.at]) - turned.seat * innerHeight, behavior: 'instant' });
       follow();
     };
     const follow = () => {
@@ -292,7 +317,11 @@
         for (const dots of scores) dots[next].style.setProperty('--along', seatOn(dots[next], along).toFixed(3));
       }
       if (next !== at) show(next);
-      if (begins[next]) seat = (begins[next] - scrollY) / tall;
+      row = held?.row ?? Math.max(0, (rows[next] || []).findLastIndex((top) => top <= line));
+      if (begins[next]) {
+        seat = ((rows[next][row] ?? begins[next]) - scrollY) / tall;
+        rest();
+      }
       const nowIn = Math.max(0, firsts.findLastIndex((first) => first <= next));
       // Whoever has read on has left the place in the address, and what they share
       // from here is the post.
@@ -304,13 +333,43 @@
       const inside = nowIn > 0 || (next > 0 && opensNamed);
       if (nowIn !== section || inside !== within) name(nowIn, inside);
     };
-    const hold = (mark) => {
-      const mine = { mark, y: null };
+    const hold = (mark, line) => {
+      const mine = { mark, row: line, y: null };
       const arrive = () => { mine.y = scrollY; };
       held = mine;
       addEventListener('scrollend', arrive, { once: true });
       setTimeout(arrive, 1200);
       follow();
+    };
+
+    // Where the reader last stayed for a while is where they are reading. Where
+    // the page stands as they leave may only be the way out: up to the menu, or
+    // down past the rest of it to the foot.
+    const WHILE = 1500;
+    const resume = one('.opener .resume', piece);
+    let stayed = null;
+    let here = null;
+    let since = null;
+    let resting;
+    const stay = () => {
+      if (here.at < 6 || (nearEnd(here.at) && here.y - (stayed?.y ?? 0) > 3 * innerHeight)) return;
+      stayed = here;
+      if (resume && !resume.hidden && !nearEnd(stayed.at)) offer(resume, '', keepable());
+    };
+    const rest = () => {
+      const now = Date.now();
+      if (!since || Math.abs(scrollY - since.y) > innerHeight / 2) since = { y: scrollY, time: now };
+      // Someone may never quite stand still. What counts is where they were
+      // before this move, for it may be the one that takes them away.
+      else if (now - since.time > WHILE) { stay(); since = { y: scrollY, time: now }; }
+      here = { at, row, y: scrollY };
+      clearTimeout(resting);
+      resting = setTimeout(() => { stay(); since = null; }, WHILE);
+    };
+    const nearEnd = (mark) => mark >= marks.length - 3;
+    const keepable = () => {
+      const within = firsts.findLastIndex((first) => first <= stayed.at);
+      return { at: stayed.at, row: stayed.row, in: within > 0 ? one('.stave-name', staves[0][within]).textContent : '' };
     };
     const show = (next) => {
       const low = Math.min(at < 0 ? 0 : at, next);
@@ -346,6 +405,8 @@
       document.fonts?.ready.then(measure);
     }
 
+    // The place in the address, which someone may have cut short on the way.
+    const asked = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
     // Going to a section, from the contents or by its address.
     const toSection = (id) => {
       const i = (staves[0] || []).findIndex((stave) => decodeURIComponent(one('a', stave).hash) === `#${id}`);
@@ -359,16 +420,18 @@
     // Going to a sentence: it is brought to the eye and lit for a moment, and
     // the keyboard goes on from there.
     let litTimer;
-    const bring = (index, quick) => {
-      const top = rangeOf(marks[index]).getBoundingClientRect().top + scrollY - innerHeight * 0.32;
+    const bring = (index, quick, line) => {
+      const { element } = marks[index];
+      const place = (line && element && all('.line', element)[line]) || rangeOf(marks[index]);
+      const top = place.getBoundingClientRect().top + scrollY - innerHeight * 0.32;
       scrollTo({ top, behavior: quick || still.matches ? 'instant' : 'smooth' });
-      hold(index);
+      hold(index, line);
     };
-    goTo = (index, quick) => {
+    goTo = (index, quick, line) => {
       const mark = marks[index];
       if (!mark) return;
       const range = rangeOf(mark);
-      bring(index, quick);
+      bring(index, quick, line);
       if (/^#s\d+$/.test(location.hash)) named = { mark: index, section: -1 };
       const block = mark.element || mark.nodes[0].parentElement.closest('p, li, blockquote, td, th, div');
       if (!block.hasAttribute('tabindex')) block.tabIndex = -1;
@@ -384,25 +447,25 @@
         }, 4000);
       }
     };
+    const stopped = (memory.get('fe-stops') || {})[path];
+    // The line of a listing, for whoever comes back to the place they left.
+    const lineOf = (index) => (stopped?.at === index ? stopped.row : 0);
     const fromAddress = (quick) => {
-      const asked = /^#s(\d+)$/.exec(location.hash);
-      if (asked) goTo(Number(asked[1]) - 1, quick);
-      else if (location.hash) toSection(decodeURIComponent(location.hash.slice(1)));
-      return Boolean(asked);
+      const mark = Number(/^#s(\d+)$/.exec(location.hash)?.[1]);
+      if (mark) goTo(mark - 1, quick, quick ? lineOf(mark - 1) : 0);
+      else if (location.hash) toSection(asked());
+      return Boolean(mark);
     };
     addEventListener('hashchange', () => fromAddress(false));
     // A page opened at one of its places stays there while the typefaces arrive
     // and the code is wrapped, until the reader moves.
     const settle = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
-      const asked = Number(/^s(\d+)$/.exec(id)?.[1]);
-      if (marks[asked - 1]) bring(asked - 1, true);
+      const id = asked();
+      const mark = Number(/^s(\d+)$/.exec(id)?.[1]);
+      if (marks[mark - 1]) bring(mark - 1, true, lineOf(mark - 1));
       else { document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }); toSection(id); }
     };
 
-    // Where the reader stopped. A piece barely begun or nearly done is not
-    // something to come back to.
-    const stopped = (memory.get('fe-stops') || {})[path];
     // On a reload or on the way back the browser returns to where the reader
     // was, which may be far from the place in the address.
     const back = /^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type);
@@ -417,32 +480,24 @@
     }
     // The place someone stopped at is theirs, and not for the address they share.
     if (sent && stopped && location.hash === `#s${stopped.at + 1}`) history.replaceState(history.state, '', path);
+    // A piece barely begun or nearly done is not something to come back to.
     const keep = () => {
-      if (at < 0 || !scores.length) return;
+      if (!stayed) return;
       const kept = memory.get('fe-stops') || {};
-      if (at >= marks.length - 3) delete kept[path];
-      else if (at >= 6) {
-        const within = firsts.findLastIndex((first) => first <= at);
-        kept[path] = { at, in: within > 0 ? one('.stave-name', staves[0][within]).textContent : '' };
-      }
+      if (nearEnd(stayed.at)) delete kept[path];
+      else kept[path] = keepable();
       memory.set('fe-stops', kept);
     };
     addEventListener('pagehide', keep);
     document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
-    if (stopped && !sent && !location.hash && scrollY < 40 && stopped.at < marks.length) {
-      const resume = document.createElement('button');
-      resume.type = 'button';
-      resume.className = 'back-to';
-      resume.textContent = resumeWords(stopped);
-      const leave = () => { resume.classList.remove('is-shown'); setTimeout(() => resume.remove(), 300); };
-      resume.addEventListener('click', () => { leave(); goTo(stopped.at); });
-      one('.opener', piece).append(resume);
-      requestAnimationFrame(() => resume.classList.add('is-shown'));
-      addEventListener('scroll', function gone() {
-        if (scrollY < innerHeight * 0.75) return;
-        leave();
-        removeEventListener('scroll', gone);
-      }, { passive: true });
+    if (resume && stopped?.at < marks.length) {
+      offer(resume, '', stopped);
+      resume.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest('a')) return;
+        e.preventDefault();
+        const { at: to, row: line } = stayed && !nearEnd(stayed.at) ? stayed : stopped;
+        goTo(to, false, line);
+      });
     }
 
     if (contents) {
@@ -471,6 +526,13 @@
         if (e.newState === 'open' && now?.offsetTop + now?.offsetHeight > contents.clientHeight) contents.scrollTop = now.offsetTop - (contents.clientHeight - now.offsetHeight) / 2;
       });
       contents.addEventListener('click', (e) => { if (e.target.closest('a')) { before = null; contents.hidePopover?.(); } });
+      // Going back from the strip with the keyboard only closes them: what comes
+      // before it is under them.
+      strip?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab' || !e.shiftKey || !contents.matches(':popover-open')) return;
+        e.preventDefault();
+        contents.hidePopover();
+      });
       contents.addEventListener('focusout', (e) => { if (e.relatedTarget && !contents.contains(e.relatedTarget) && e.relatedTarget !== strip) contents.hidePopover?.(); });
     }
   }
@@ -703,12 +765,7 @@
       all('.is-here, .is-aside', entry).forEach((dot) => dot.classList.remove('is-here', 'is-aside', 'is-short'));
       if (stopped) all('[data-score]', entry).forEach((score) => stand(all('.marks i', score), stopped.at, true));
       const resume = one('.resume', entry);
-      if (!resume) return;
-      resume.hidden = !stopped;
-      if (!stopped) return;
-      const link = one('a', resume);
-      link.href = `${entry.dataset.post}#s${stopped.at + 1}`;
-      link.textContent = resumeWords(stopped);
+      if (resume) offer(resume, entry.dataset.post, stopped);
     });
   };
   if (!piece) { showStops(); addEventListener('pageshow', (e) => { if (e.persisted) showStops(); }); }

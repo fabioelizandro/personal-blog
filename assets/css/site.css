@@ -100,6 +100,8 @@
 /* Lengths, so that the script that sees a title off can ask for them. */
 @property --column { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --title-size { syntax: "<length>"; inherits: true; initial-value: 64px; }
+/* Where a group of dots stands in its row. */
+@property --in { syntax: "<integer>"; inherits: true; initial-value: 0; }
 
 /* ---------- Ground ---------- */
 
@@ -131,7 +133,7 @@ main { flex: 1; width: 100%; max-width: 88rem; margin: 0 auto; padding: 0 var(--
 main:focus { outline: none; }
 ::selection { background: var(--select); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
-a { color: var(--accent); text-decoration-line: underline; text-decoration-color: var(--unread); text-decoration-thickness: 2px; text-underline-offset: 0.22em; transition: text-decoration-color 0.2s, color 0.2s; }
+a { color: var(--accent); text-decoration-line: underline; text-decoration-color: var(--unread); text-decoration-thickness: 2px; text-underline-offset: 0.27em; transition: text-decoration-color 0.2s, color 0.2s; }
 a:hover { text-decoration-color: currentColor; }
 /* A title is a link too: its line is drawn under it when it is reached for. */
 /* A title that can be pressed ends in nothing, until someone points at it. */
@@ -363,7 +365,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* As a strip: the whole piece on one line, across a phone. A short piece stops
    short rather than growing to fill it. */
-.is-strip { display: flex; justify-content: space-between; width: min(100%, var(--units) * 0.625rem + 14px); font-size: min(0.625rem, calc((100vw - 2 * var(--gutter) - 14px) / var(--units))); line-height: 1; white-space: nowrap; }
+.is-strip { display: flex; justify-content: space-between; --line: calc(100vw - 2 * var(--gutter)); width: min(100%, var(--units) * 0.625rem + 14px); font-size: min(0.625rem, calc((var(--line) - 14px) / var(--units))); line-height: 1; white-space: nowrap; }
 .is-strip .marks { margin-right: 1.2em; }
 .is-strip .marks:last-child { margin-right: 0; }
 .is-strip .marks i { --s: calc(0.5 + var(--d) * 0.5); --dot: calc(var(--s) * 0.5em); margin-right: calc(0.18em - 1px); }
@@ -400,7 +402,7 @@ h1, h2, h3, p { margin: 0; }
   top: 0;
   z-index: 15;
   width: max-content;
-  max-width: min(24rem, calc(100vw - 2rem));
+  max-width: min(24rem, calc(100vw - 2 * var(--gutter)));
   padding: 0.75rem 1rem 0.8125rem;
   border-radius: 0.875rem;
   background: var(--accent);
@@ -443,7 +445,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .hello h1 { display: inline; font: inherit; }
 .hello h1::after { content: " "; }
-@media (max-width: 45.99rem) { .hello { text-wrap: pretty; } }
+@media (max-width: 45.99rem) { .hello { text-wrap: pretty; } .entry .hint .key { display: none; } }
 .hello a { white-space: nowrap; }
 .entries { padding-bottom: clamp(4rem, 9vw, 8rem); }
 .entry { position: relative; padding: clamp(2.5rem, 5vw, 4rem) 0; border-top: 1px solid var(--line); }
@@ -484,7 +486,7 @@ h1, h2, h3, p { margin: 0; }
   overflow-wrap: break-word;
 }
 .opener .meta { margin-top: clamp(1rem, 2vw, 1.5rem); }
-.opener .note { margin: 0.75rem 0 0; }
+.opener .note { margin: 1.25rem 0 0; }
 @media (min-width: 64rem) {
   .opener { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline; }
   .opener :is(h1, .note) { grid-column: 2; }
@@ -496,29 +498,13 @@ h1, h2, h3, p { margin: 0; }
   .opener h1 { font-size: min(12vw, 2.25rem); width: auto; }
   .opener .meta { margin-top: 0.625rem; }
 }
-/* Offered to someone who has been here before. */
-.back-to {
-  position: fixed;
-  left: 50%;
-  bottom: 1.5rem;
-  z-index: 10;
-  min-height: 2.75rem;
-  max-width: calc(100vw - 2rem);
-  padding: 0 1.25rem;
-  overflow: hidden;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--ground);
-  font: 500 0.9375rem/1.3 var(--sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  opacity: 0;
-  translate: -50% 1rem;
-  transition: opacity 0.3s, translate 0.6s var(--settle);
-}
-.back-to.is-shown { opacity: 1; translate: -50% 0; }
+/* The way back in, for someone who has been here before. Its line is kept free
+   from the first paint, so that nothing moves when its words arrive. */
+.opener .resume { flex-basis: 100%; margin: 0.25rem 0 0; }
+.has-stop .opener .resume[hidden] { display: block; visibility: hidden; }
+.opener .resume a { position: relative; display: block; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
+.opener .resume a::after { content: ""; position: absolute; inset: -0.625rem 0; }
+@media (min-width: 64rem) { .opener .resume a { white-space: normal; text-wrap: balance; } }
 /* On the page that is not there, the full stop has come loose and rolled off. */
 .page-lost .opener h1 { width: fit-content; }
 .page-lost { --far: 1.6em; }
@@ -527,9 +513,8 @@ h1, h2, h3, p { margin: 0; }
 /* It wears the reader's ring, and stands on the line with it. */
 .page-lost .opener .stop { position: relative; display: inline-block; translate: var(--far) -0.05em; color: var(--reader); -webkit-text-stroke: 0.05em var(--ground); paint-order: stroke; }
 .page-lost .opener .stop::before { content: "."; content: "." / ""; position: absolute; z-index: -1; inset: 0; color: var(--accent); -webkit-text-stroke: 0.12em var(--accent); }
-.note { max-width: 32em; margin-left: var(--hang); color: var(--ink-2); }
-.note + :is(.index, .year) { margin-top: 3rem; border-top: 1px solid var(--line); }
-.note + .index { padding-left: var(--hang); }
+.note { max-width: 32em; color: var(--ink-2); text-wrap: balance; }
+main > .index { padding-left: var(--hang); border-top: 1px solid var(--line); }
 .year { display: grid; gap: 0.5rem var(--gap); padding: 1.125rem 0 3rem; border-top: 1px solid var(--line); }
 .year h2 { color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); font-variant-numeric: tabular-nums; }
 /* A whole entry is the link. */
@@ -539,6 +524,7 @@ h1, h2, h3, p { margin: 0; }
 .index .marks { pointer-events: none; }
 .index .resume { margin: 0; }
 .index .resume a { position: relative; z-index: 1; min-height: 0; margin: -0.25rem 0; padding: 0.25rem 0; font: inherit; letter-spacing: 0; font-weight: 500; color: var(--accent); }
+.index .resume a::after { content: ""; position: absolute; inset: -0.5rem -0.25rem; }
 .index .title-link::after { content: ""; position: absolute; inset: 0; }
 .index li + li { border-top: 1px solid var(--line); }
 .index a { font: 300 clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem)/1.2 var(--display); letter-spacing: -0.014em; }
@@ -547,7 +533,6 @@ h1, h2, h3, p { margin: 0; }
 @media (min-width: 64rem) {
   .year { grid-template-columns: var(--rail) minmax(0, 1fr); align-items: baseline; }
   .year .index li:first-child { padding-top: 0; }
-  .page-list main > .index { margin-left: var(--hang); }
 }
 
 /* ---------- A piece of writing ---------- */
@@ -577,7 +562,7 @@ h1, h2, h3, p { margin: 0; }
 .strip::after { content: ""; position: absolute; inset: 100% 0 auto; height: 0.75rem; background: linear-gradient(var(--ground), transparent); pointer-events: none; }
 .strip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .strip:focus-visible { outline-offset: -3px; }
-.strip-name { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 1.5rem; margin-bottom: 0.125rem; padding-top: 0.125rem; font: 500 0.875rem/1.3 var(--sans); white-space: nowrap; }
+.strip-name { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 1.5rem; margin-bottom: 0.3125rem; padding-top: 0.125rem; font: 500 0.875rem/1.3 var(--sans); white-space: nowrap; }
 .strip-name::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; margin: 0 0.25rem 0.125rem; border: solid var(--accent); border-width: 0 1.75px 1.75px 0; rotate: 45deg; transform-origin: 75% 75%; transition: rotate 0.35s var(--settle); }
 .strip[aria-expanded="true"] .strip-name::after { rotate: -135deg; }
 /* Open, the contents show where the reader is, and the line leaves it to them. */
@@ -607,6 +592,12 @@ html.is-open :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
 .contents .stave { position: relative; }
 .contents .marks { pointer-events: none; }
 .contents .stave-name::after { content: ""; position: absolute; inset: -0.4375rem 0; }
+/* On a phone on its side the name and the line share one row. */
+@media (max-height: 30rem) {
+  .strip { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: 2.5rem; }
+  .strip-name { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; }
+  .strip .is-strip { --line: 58vw; flex: none; width: min(var(--line), var(--units) * 0.625rem + 14px); }
+}
 @supports not selector(:popover-open) { .contents { display: none; } }
 /* Without the script nothing would close them, so they are part of the page. */
 html:not(.js) .strip { display: none; }
@@ -675,7 +666,7 @@ html:not(.js) .strip { display: none; }
 
 /* Someone else's words, in the lighter and larger voice. */
 .prose blockquote { margin: 2.25em 0; color: var(--accent); font: 300 clamp(1.375rem, 1.25rem + 0.55vw, 1.625rem)/1.42 var(--display); letter-spacing: -0.008em; }
-.prose blockquote::before { content: "“"; content: "“" / ""; display: block; height: 0.5em; margin-left: -0.04em; color: var(--mark); font-size: 3.5em; line-height: 1; }
+.prose blockquote::before { content: "“"; content: "“" / ""; display: block; height: 0.5em; margin-left: -0.074em; color: var(--mark); font-size: 3.5em; line-height: 1; }
 .prose blockquote p { margin-bottom: 0.6em; }
 .prose blockquote p:last-child { margin-bottom: 0; }
 .prose blockquote .attribution { color: var(--ink-2); font: 500 0.9375rem/1.4 var(--sans); letter-spacing: 0; }
@@ -696,9 +687,9 @@ html:not(.js) .strip { display: none; }
 .code { --tab: 2; position: relative; margin: 2em calc(-1 * var(--gutter)); background: var(--fill); }
 .code::before { content: attr(data-lang); display: flex; align-items: center; height: 2.75rem; padding: 0 var(--gutter); color: var(--ink-2); font: 500 0.8125rem/1 var(--sans); }
 .code .highlight { margin: 0; }
-.code pre { margin: 0; padding: 0 var(--gutter) 1.375rem; overflow-x: auto; font: 400 0.8125rem/1.7 var(--mono); tab-size: var(--tab); scrollbar-width: thin; scrollbar-color: var(--mark-soft) transparent; }
+.code pre { margin: 0; padding: 0 0 1.375rem var(--gutter); overflow-x: auto; font: 400 0.8125rem/1.7 var(--mono); tab-size: var(--tab); scrollbar-width: thin; scrollbar-color: var(--mark-soft) transparent; }
 .prose pre:focus-visible { outline-offset: -2px; }
-.code pre code { display: inline-block; min-width: 100%; padding: 0; background: none; font: inherit; }
+.code pre code { display: inline-block; min-width: 100%; padding: 0 var(--gutter) 0 0; background: none; font: inherit; }
 /* A phone wraps them from the start, before the script knows how far in each one is. */
 @media (max-width: 45.99rem) {
   .code:not(.is-set) pre code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -713,7 +704,8 @@ html:not(.js) .strip { display: none; }
 @media (min-width: 46rem) {
   .code { --tab: 4; width: calc(var(--column) + 3rem); margin-inline: -1.5rem; border-radius: 0.5rem; }
   .code::before { padding: 0 1.5rem; }
-  .code pre { padding: 0 1.5rem 1.375rem; font-size: 0.875rem; }
+  .code pre { padding: 0 0 1.375rem 1.5rem; font-size: 0.875rem; }
+  .code pre code { padding-right: 1.5rem; }
   .code-tools { right: 0.75rem; }
 }
 /* A listing hangs its code, not its box, from the edge of the text, and goes on
@@ -767,6 +759,7 @@ html:not(.js) .strip { display: none; }
 .onward a { display: block; color: var(--ink); text-decoration: none; }
 .onward small { display: flex; gap: 1.25rem; margin-bottom: 0.5rem; color: var(--ink-2); font: 500 0.9375rem/1.4 var(--sans); }
 .onward-title { display: block; width: var(--title); view-transition-class: title; font: 300 clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem)/1.2 var(--display); letter-spacing: -0.014em; text-wrap: balance; }
+.onward-desc { display: block; max-width: 34em; margin-top: 0.625rem; color: var(--ink-2); font-size: 1rem; line-height: 1.55; text-wrap: balance; }
 .onward .is-thread { margin-top: 1.125rem; font-size: 0.5rem; }
 @media (min-width: 64rem) {
   .onward { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
@@ -840,7 +833,7 @@ html:not(.js) .strip { display: none; }
 
 /* Type "zen". */
 .site-header, .rail, .strip, .end { transition: opacity 0.5s var(--settle), visibility 0.5s; }
-.zen :is(.site-header, .rail, .strip, .end, .back-to) { opacity: 0; pointer-events: none; visibility: hidden; }
+.zen :is(.site-header, .rail, .strip, .end) { opacity: 0; pointer-events: none; visibility: hidden; }
 .way-out { position: fixed; right: calc(var(--gutter) - 1.125rem); bottom: 1.5rem; z-index: 10; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: radial-gradient(circle, var(--mark) 0.25rem, transparent calc(0.25rem + 0.5px)); cursor: pointer; transition: scale 0.35s var(--settle); }
 .way-out:hover { scale: 1.8; }
 
@@ -862,21 +855,25 @@ html:not(.js) .strip { display: none; }
   ::view-transition { background: var(--ground); }
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
   ::view-transition-old(root), ::view-transition-old(*):only-child { animation-duration: 0.12s; }
-  ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: var(--wait, 0.06s); animation-fill-mode: both; }
+  ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: var(--wait, 0.1s); animation-fill-mode: both; }
   .carries { --wait: 0.2s; }
-  .gathering { --wait: 0.3s; }
+  /* On a phone only the title travels, and the text comes in below it. */
+  @media (max-width: 63.99rem) { .carries { --wait: 0.17s; } }
+  .gathering { --wait: 0.2s; }
+  .gathering.titled { --wait: 0.3s; }
   .no-header .site-header, .no-header .site-nav a.is-active span::after { view-transition-name: none; }
   /* A title breaks the same way on both pages, so it is one title that grows,
      never two that cross. One without a counterpart comes or goes with the text. */
   html:not(.lifted)::view-transition-old(.title) { opacity: 0; animation: none; }
   html:not(.lifted)::view-transition-new(.title) { animation: none; }
-  html::view-transition-old(.title):only-child { animation: gone 0.12s var(--settle) both; }
-  html::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.06s) var(--settle) both; }
+  html::view-transition-old(.title):only-child { animation: gone 0.12s ease both; }
+  html::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.1s) var(--settle) both; }
   ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.3s; }
   /* The header is on every page and holds still. */
   html::view-transition-old(header):not(:only-child) { opacity: 0; animation: none; }
   html::view-transition-new(header):not(:only-child) { animation: none; }
-  :is(li, a):has(.is-leaving) :is(.meta, .resume, .score-line) { visibility: hidden; }
+  :is(li, a):has(.is-taller) :is(.meta, .resume) { visibility: hidden; }
+  a:has(.is-taller) .onward-desc { clip-path: inset(round(up, var(--more) - 0.625rem, 1lh) 0 0); }
   /* Rows travel only where both pages have them. */
   @media (max-width: 63.99rem) { .is-poster .marks { view-transition-name: none !important; } }
 
@@ -903,15 +900,18 @@ html:not(.js) .strip { display: none; }
   /* On the home page the score is played once, line by line, left to right:
      dot by dot, or where a browser cannot count them, line by line. */
   .is-poster .marks { animation: played 1s var(--after, 0s) var(--settle) backwards; }
-  .is-lead :is(.stave, .is-passage > .marks):nth-child(2) { --after: 0.06s; }
-  .is-lead :is(.stave, .is-passage > .marks):nth-child(3) { --after: 0.12s; }
-  .is-lead :is(.stave, .is-passage > .marks):nth-child(4) { --after: 0.18s; }
-  .is-lead :is(.stave, .is-passage > .marks):nth-child(5) { --after: 0.24s; }
-  .is-lead :is(.stave, .is-passage > .marks):nth-child(6) { --after: 0.3s; }
-  .is-lead :is(.stave, .is-passage > .marks):nth-child(n + 7) { --after: 0.36s; }
+  .is-lead .stave:nth-child(2) { --after: 0.06s; }
+  .is-lead .stave:nth-child(3) { --after: 0.12s; }
+  .is-lead .stave:nth-child(4) { --after: 0.18s; }
+  .is-lead .stave:nth-child(5) { --after: 0.24s; }
+  .is-lead .stave:nth-child(6) { --after: 0.3s; }
+  .is-lead .stave:nth-child(n + 7) { --after: 0.36s; }
   @supports (animation-delay: calc(sibling-index() * 1ms)) {
     .is-poster .marks { animation: none; }
     .is-lead .marks i { animation: written 0.32s calc(var(--after, 0s) + sibling-index() * 16ms) var(--settle) backwards; }
+    /* On a phone its sections run on, and so does the playing. */
+    .is-lead .is-passage .held { --in: sibling-index(); }
+    .is-lead .is-passage .marks i { animation-delay: calc((var(--before) + var(--in) + sibling-index()) * 7ms); }
   }
   .arrived .is-lead :is(.marks, .marks i) { animation: none; }
 
@@ -981,12 +981,12 @@ html:not(.js) .strip { display: none; }
   /* The colours are the reader's own, so there is no theme to choose. */
   .js .theme { display: none; }
   .strip, .code { border-block: 1px solid; }
-  .say, .whisper, .back-to, .contents { border: 1px solid; }
+  .say, .whisper, .contents { border: 1px solid; }
 }
 
 @media print {
   :root, :root[data-theme] { color-scheme: light; }
-  .site-header, .rail, .strip, .contents, .end, .code-tools, .whisper, .say, .back-to, .way-out, .skip { display: none !important; }
+  .site-header, .rail, .strip, .contents, .end, .code-tools, .whisper, .say, .way-out, .skip { display: none !important; }
   main, .piece, .entry, .opener { display: block; max-width: none; padding: 0; }
   .hello, .opener { padding-bottom: 1.5rem; }
   .entry { padding: 1.5rem 0; }

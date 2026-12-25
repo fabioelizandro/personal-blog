@@ -36,9 +36,11 @@
 {{- $last := sub (len $lines) 1 -}}
 {{- range $i, $text := $lines -}}
   {{- $y := add 146 (mul $i $body 1.05 | int) -}}
+  {{- /* A capital with a straight stem is set back to the line, as on the site. */ -}}
+  {{- $x := cond (findRE `^[BDEFHIKLMNPRU]` $text | len | lt 0) (sub 72 (int (math.Round (mul $body 0.055)))) 72 -}}
   {{- /* The full stop is violet: the line is set with it, and set again over that without it. */ -}}
-  {{- if and (eq $i $last) (not (findRE `[.?!…]$` $text)) }}{{ $filters = $filters | append (images.Text (print $text ".") (dict "color" "#4A2CA3" "size" $body "x" 72 "y" $y "font" $face)) }}{{ end -}}
-  {{- $filters = $filters | append (images.Text $text (dict "color" "#1D1438" "size" $body "x" 72 "y" $y "font" $face)) -}}
+  {{- if and (eq $i $last) (not (findRE `[.?!…]$` $text)) }}{{ $filters = $filters | append (images.Text (print $text ".") (dict "color" "#4A2CA3" "size" $body "x" $x "y" $y "font" $face)) }}{{ end -}}
+  {{- $filters = $filters | append (images.Text $text (dict "color" "#1D1438" "size" $body "x" $x "y" $y "font" $face)) -}}
 {{- end -}}
 
 {{- /* The score fills what the title leaves. One row wraps like a paragraph;

@@ -2,6 +2,7 @@
 {{ define "main" }}
 <header class="opener">
     <h1>{{ partial "title.html" . }}</h1>
+    {{ if not .Data.Terms }}<p class="note">Nothing is filed here yet. Everything written so far is below.</p>{{ end }}
 </header>
 {{ with .Data.Terms.Alphabetical }}
 <ul class="index">
@@ -13,7 +14,6 @@
     {{ end }}
 </ul>
 {{ else }}
-<p class="note">Nothing is filed here yet. Everything written so far is below.</p>
 {{ partial "by-year.html" (where site.RegularPages "Type" "posts") }}
 {{ end }}
 {{ end }}

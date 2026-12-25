@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T01:14:24.000Z",
+  "generatedAt": "2026-12-25T02:05:43.000Z",
   "title": "Design System: Fabio Elizandro",
   "extensions": {
     "colorMeta": {
@@ -758,11 +758,11 @@
     },
     {
       "name": "Way back",
-      "kind": "button",
-      "refersTo": "back-to",
-      "description": "Offered on a post to a reader who left it half read.",
-      "html": "<button class=\"ds-back\">Continue from “Vibe coding”</button>",
-      "css": ".ds-back { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #4A2CA3; color: #F4F1FB; font: 500 15px/1.3 \"Hanken Grotesk\", sans-serif; cursor: pointer; } .ds-back:focus-visible { outline: 2px solid #4A2CA3; outline-offset: 3px; }"
+      "kind": "link",
+      "refersTo": "way-back",
+      "description": "Offered under the date of a post to a reader who left it half read.",
+      "html": "<a class=\"ds-back\" href=\"#\">Continue from “Vibe coding”</a>",
+      "css": ".ds-back { color: #4A2CA3; font: 500 15px/1.5 \"Hanken Grotesk\", sans-serif; text-decoration: underline 2px #9280D0; text-underline-offset: 0.27em; }"
     },
     {
       "name": "Quotation",
@@ -833,6 +833,11 @@
         "section": "motion"
       },
       {
+        "name": "The Where They Read Rule",
+        "body": "The place kept is the last one where the reader stayed for a second and a half, not where the page stood as they left: whoever scrolls up to the menu or down to the foot has not read what went by. A post is done with only when someone has read their way to its end. In a listing the line of code is kept too, and a phone turned on its side stays at that line.",
+        "section": "motion"
+      },
+      {
         "name": "The In Sight Rule",
         "body": "Between pages only what is on the screen travels, one title goes with the reader, broken into the lines it will have where it arrives, and one that cannot keep its lines fades with the text around it. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll.",
         "section": "motion"
@@ -855,6 +860,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "217389084519c7cd3d5db0ecde86e06198f350d1d7e25665f902d0de6d80dc45"
+    "digest": "8d3ee05295caf8a2129af30fa85d1d0c683cdc414e67568b84d9d4443f2479d0"
   }
 }

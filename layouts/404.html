@@ -2,8 +2,8 @@
 {{ define "main" }}
 <header class="opener">
     <h1><span class="part">This page</span> <span class="part">isn’t here<span class="stop" aria-hidden="true">.</span></span></h1>
+    <p class="note">The link may be old, or the post may have moved. Everything written so far is below, or <a href="{{ "/" | relURL }}">start from the home page</a>.</p>
 </header>
-<p class="note">The link may be old, or the post may have moved. Everything written so far is below, or <a href="{{ "/" | relURL }}">start from the home page</a>.</p>
 <ol class="index">
     {{ range (where site.RegularPages "Type" "posts").ByDate.Reverse }}
     {{ partial "row.html" (dict "page" . "date" "2 January 2006" "level" 2) }}

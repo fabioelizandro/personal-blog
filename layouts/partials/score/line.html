@@ -4,14 +4,15 @@
   fill a width exactly. There the marks are drawn nearer to one size, or the
   short sentences of a long post would vanish: the sum below and the size of
   a mark in .is-strip go together.
-  In: page, class, fit.
+  As a passage each section knows how many marks come before it, for they are
+  played one after another. In: page, class, fit.
 */ -}}
 {{- $sections := partialCached "score/read.html" .page .page.RelPermalink -}}
 {{- $units := 0.0 -}}
 {{- if .fit -}}
   {{- range $sections }}{{ $units = add $units 1.2 }}{{ range .marks }}{{ $units = add $units 0.68 (mul 0.5 .size) }}{{ end }}{{ end -}}
 {{- end -}}
-{{- $fit := .fit -}}
+{{- $fit := .fit }}{{ $before := 0 }}{{ $passage := eq .class "is-passage" -}}
 <span class="score-line {{ .class }}" data-score="{{ .page.RelPermalink }}"{{ if .fit }} style="--units:{{ printf "%.1f" (sub $units 1.2) }}"{{ end }} aria-hidden="true">
-  {{- range $sections }}<span class="marks">{{ partial "score/marks.html" (dict "marks" .marks "loose" $fit) }}</span>{{ end -}}
+  {{- range $sections }}<span class="marks"{{ if $passage }} style="--before:{{ $before }}"{{ end }}>{{ partial "score/marks.html" (dict "marks" .marks "loose" $fit) }}</span>{{ $before = add $before (len .marks) }}{{ end -}}
 </span>

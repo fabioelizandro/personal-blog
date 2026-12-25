@@ -1,0 +1,5 @@
+{{- /* What the marks are, naming only the kinds there are. In: a collection of pages. */ -}}
+{{- $has := dict -}}
+{{- range . }}{{ range partialCached "score/read.html" . .RelPermalink }}{{ range .marks }}{{ with .kind }}{{ $has = merge $has (dict . true) }}{{ end }}{{ end }}{{ end }}{{ end -}}
+Every dot is a sentence<span class="key">{{ if $has.q }}, every ring a question{{ end }}{{ if $has.c }}, every bar a piece of code{{ end }}{{ if $has.g }}, every square a picture{{ end }}</span>.
+{{- /**/ -}}

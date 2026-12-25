@@ -1,23 +1,30 @@
 {{- /*
   How every page closes: in the last full stop, grown until it is a place to
   stand. After a post, the posts either
-  side of it come first. In: page, next (true to show them).
+  side of it come first, or, where there is none on one side, the next two on
+  the other. In: page, next (true to show them).
 */ -}}
 {{- $page := .page -}}
 <footer class="end">
     <i class="end-ground" aria-hidden="true"></i>
     <div class="end-inner">
         {{ if .next }}
-        {{ $older := "" }}{{ $newer := "" }}
-        {{ range (slice $page.PrevInSection $page.NextInSection) }}{{ with . }}{{ if lt .Date $page.Date }}{{ $older = . }}{{ else }}{{ $newer = . }}{{ end }}{{ end }}{{ end }}
-        {{ if or $older $newer }}
+        {{ $newer := slice }}{{ $older := slice }}{{ $passed := false }}
+        {{ range (where site.RegularPages "Section" $page.Section).ByDate.Reverse }}
+        {{ if eq . $page }}{{ $passed = true }}{{ else if $passed }}{{ $older = $older | append . }}{{ else }}{{ $newer = slice . | append $newer }}{{ end }}
+        {{ end }}
+        {{ $next := slice }}
+        {{ if and $newer $older }}{{ $next = slice (dict "page" (index $newer 0) "label" "Newer") (dict "page" (index $older 0) "label" "Older") }}
+        {{ else }}{{ range first 2 $newer }}{{ $next = $next | append (dict "page" . "label" "Newer") }}{{ end }}{{ range first 2 $older }}{{ $next = $next | append (dict "page" . "label" "Older") }}{{ end }}{{ end }}
+        {{ with $next }}
         <nav class="onward" aria-label="More writing">
-            {{ range (slice (dict "page" $newer "label" "Newer") (dict "page" $older "label" "Older")) }}
+            {{ range . }}
             {{ $label := .label }}
             {{ with .page }}
             <a href="{{ .RelPermalink }}" data-post="{{ .RelPermalink }}">
                 <small>{{ $label }} <span>{{ .ReadingTime }} min read</span></small>
                 <span class="onward-title" style="view-transition-name:title-{{ .File.ContentBaseName }}"><span class="title-link">{{ partial "title.html" . }}</span></span>
+                {{ with .Description }}<span class="onward-desc">{{ . | markdownify | plainify }}</span>{{ end }}
                 {{ partial "score/line.html" (dict "page" . "class" "is-thread") }}
             </a>
             {{ end }}

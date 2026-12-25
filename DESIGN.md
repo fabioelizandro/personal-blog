@@ -152,13 +152,9 @@ components:
   quotation:
     textColor: "{colors.accent}"
     typography: "{typography.quotation}"
-  back-to:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.ground}"
+  way-back:
+    textColor: "{colors.accent}"
     typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    height: "{spacing.target}"
-    padding: "0 1.25rem"
   whisper:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.ground}"
@@ -244,11 +240,11 @@ Space marks what belongs together. Sections of a post are set apart by about fou
 
 ## Elevation & Depth
 
-The site is flat. There are no shadows, and nothing is lifted off the ground. What must be read above the page (a sentence said by a dot, a short note, the way back to where the reader stopped) is a solid shape in the accent or the ink. The contents on a phone cover the page and dim what is under them.
+The site is flat. There are no shadows, and nothing is lifted off the ground. What must be read above the page (a sentence said by a dot, a short note) is a solid shape in the accent or the ink. The contents on a phone cover the page and dim what is under them.
 
 ## Shapes
 
-The circle is the one shape with meaning. A question is an open ring, a listing is a bar as long as its lines, and a picture is a square with soft corners. Containers have gentle corners (code 0.5rem, pictures 0.375rem, a spoken sentence 0.875rem), and buttons that float over the page are pills.
+The circle is the one shape with meaning. A question is an open ring, a listing is a bar as long as its lines, and a picture is a square with soft corners. Containers have gentle corners (code 0.5rem, pictures 0.375rem, a spoken sentence 0.875rem), and a short note that floats over the page is a pill.
 
 ## Components
 
@@ -262,11 +258,11 @@ One mark for each sentence, in reading order, sized by its number of words, in r
 - **Contents**: beside a post, section by section, at up to 0.5625rem. The longest row sets the size, and may run out into the gap.
 - **Strip**: on one line across a phone. A short piece stops short; its dots are never larger than 0.625rem.
 
-At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read, and a listing fills along its length. The reader's dot is larger than some of those around it, so they move aside, each a little less than the one before, and it never cuts into one or presses two together; near the start of a row they move to the right, for the row begins on a line. The strip keeps room for it in its length instead. On a listing it stops only where it leaves nothing of an end, or enough of it to be seen as a bar, and a listing too short for that is replaced by it, as a sentence is.
+At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read, and a listing fills along its length. The reader's dot is larger than some of those around it, so they move aside, each a little less than the one before, and it never cuts into one or presses two together; near the start of a row they move to the right, for the row begins on a line, and the reader's ring stands on that line as well. The strip keeps room for it in its length instead. On a phone on its side the strip is one low row, the name at the left and the line at the right. On a listing it stops only where it leaves nothing of an end, or enough of it to be seen as a bar, and a listing too short for that is replaced by it, as a sentence is.
 
 A dot is a circle of its exact size cut out of a larger box, so it is round at any size, in any browser and on any screen, and its row keeps one centre line. It is never smaller than 3px across, except in the strip. Where a row wraps, the first two marks of a section are held together and so are the last two: no dot is left alone, in any browser.
 
-Point at a dot, or touch it, and it swells, wears a ring, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words open on the side the pointer came from, so they are never in its way, and beside a post they keep to the margin. They stay for as long as a pointer is on them or on their dot. Where a row is too small to be pressed dot by dot, in the list of posts, the whole row is the link and one line at the top says what the dots are. A finger picks a dot by a tap or by sliding along a row, never while it scrolls the page, and one that comes down beside the words puts them away, and does nothing else. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line under the score says what the dots are, and turns into the keys to use when a keyboard gets there. The dots themselves are hidden from screen readers, and whatever a dot does a link in words does too.
+Point at a dot, or touch it, and it swells, wears a ring, its neighbours make room, and it says its sentence. Press it (on a touch screen, press "Read from here") and the post opens at that sentence, which is lit for a moment. With a keyboard, the left and right arrows walk the sentences from a section's name or a post's title, each one is read out, and Enter goes to it. The words open on the side the pointer came from, so they are never in its way, and beside a post they keep to the margin. They stay for as long as a pointer is on them or on their dot. Where a row is too small to be pressed dot by dot, in the list of posts, the whole row is the link. A finger picks a dot by a tap or by sliding along a row, never while it scrolls the page, and one that comes down beside the words puts them away, and does nothing else. A dot is as good as a link: the middle button, or Cmd or Ctrl, opens its sentence in a new tab. One line by the score says what the marks are ("Every dot is a sentence, every ring a question, every bar a piece of code, every square a picture"), and names only those there are. On the home page of a phone it names the dots alone, and beside a post it says who the yellow one is. It turns into the keys to use when a keyboard gets there. The dots and their key are hidden from screen readers, and whatever a dot does a link in words does too.
 
 ### Navigation
 
@@ -274,7 +270,7 @@ The monogram at the left; Writing, About and the theme switch at the right. The 
 
 ### Contents
 
-Section names, each a link, with its row of the score. In the margin they stay in sight, with the theme switch under them; on a phone they open under the strip, where it stands, and scroll there when they are longer than the room below. Only where there is hardly any room does the strip go to the top of the window first, and it comes back if nothing was chosen. A whole row is the link, and the same press closes them; so does a press on the dimmed page, and it does nothing else. They open at the section being read, and end in the theme switch, for whoever is far from the top; in the margin it appears once the one in the header is out of sight. Without the script the contents are part of the page. The current section is set in ink.
+Section names, each a link, with its row of the score. In the margin they stay in sight, with the theme switch under them; on a phone they open under the strip, where it stands, and scroll there when they are longer than the room below. Only where there is hardly any room does the strip go to the top of the window first, and it comes back if nothing was chosen. A whole row is the link, and the same press closes them; so do a press on the dimmed page and a step back with the keyboard, which do nothing else. They open at the section being read, and end in the theme switch, for whoever is far from the top; in the margin it appears once the one in the header is out of sight. Without the script the contents are part of the page. The current section is set in ink.
 
 **The One Line Rule.** The reader is where their eye is: a third of the way down the window. That one line decides the dot, the section named and the place remembered, so they never disagree. Between two sections the reader is still in the first.
 
@@ -290,11 +286,13 @@ Someone else's words, in the display cut and the accent, under one large opening
 
 ### The way back
 
-A reader who left a post half read finds their yellow dot on every score of it, a link in words on the home page, and a pill on the post itself. All of it is kept in their own browser.
+A reader who left a post half read finds their yellow dot on every score of it, and one link in words, "Continue from" and the name of the section: under the date on the home page, in the list of posts and at the top of the post itself. Its line is kept free from the first paint, so nothing moves when it arrives and nothing ever covers the text.
+
+**The Where They Read Rule.** The place kept is the last one where the reader stayed for a second and a half, not where the page stood as they left: whoever scrolls up to the menu or down to the foot has not read what went by. A post is done with only when someone has read their way to its end. In a listing the line of code is kept too, and a phone turned on its side stays at that line.
 
 ### The end
 
-The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, each with its reading time and its score, then the monogram, which leads home, the year, and four links: all posts, two profiles and the feed.
+The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, or, at either end of the list, the next two in the one direction there is, each with its reading time, its description and its score, then the monogram, which leads home, the year, and four links: all posts, two profiles and the feed.
 
 ### Things to find
 
@@ -309,11 +307,11 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 | What | How | Why |
 |---|---|---|
 | A dot under a hand | swells to about 16px, neighbours move aside, 0.35s | says which sentence is being asked |
-| Between pages | the old text leaves in 0.12s, the title pressed and the score travel to their new places in 0.3s, at a pace the eye can follow, and the new text arrives once they are there. The header holds still | shows where the thing pressed went |
-| Leaving from the end | the ground sinks clear of the title that rises out of it, then gathers into its full stop, 0.44s, and the text comes after it | the end of one piece is the start of the next |
+| Between pages | the old text leaves in 0.12s, the title pressed, or the page's own on the way home, and the score travel to their new places in 0.3s, at a pace the eye can follow, and the new text arrives once they are there. The header holds still, and what was pressed stays whole until it moves | shows where the thing pressed went |
+| Leaving from the end | the ground sinks clear of the title that rises out of it, then gathers into its full stop, 0.44s, and the text comes after it; where no title goes along it takes 0.32s | the end of one piece is the start of the next |
 | Theme | a circle grows from the switch, 0.68s; pressed again, it turns back where it is | shows what changed, and from where |
 | Title's full stop | falls to the line and settles, once, 0.7s; one that pointing at the title called up comes along with it instead | the page has arrived |
-| Home score | written dot by dot, once, in about a second | says it is read like a line |
+| Home score | written dot by dot, once, in about a second: section by section where they have rows of their own, and in one run where they do not | says it is read like a line |
 | A sentence gone to | lit for 4s, then goes out over 0.8s | says which one it is |
 | End | grows with the scroll | says the text has ended |
 | Score beside a text | one dot fills at a time | says how far along the reader is |
