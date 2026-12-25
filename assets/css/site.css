@@ -313,7 +313,9 @@ h1, h2, h3, p { margin: 0; }
 .marks .is-here:not(.c, .g)::before { content: none; }
 .marks :is(.c, .g)::before { content: none; }
 .marks :is(.c, .g).is-here::after { --o: 0.45em; }
-.marks.marks .is-here.is-short { background: none; }
+.marks .is-here.is-short { background: none; }
+/* Beside or above its text a listing is never too short to be gone along. */
+:is(.is-contents, .is-strip) .marks :is(.c, .g).is-here { min-width: 30px; }
 :is(.is-contents, .is-strip, .is-thread) .marks .is-here::after { --o: 3.5px; }
 /* The dots beside it make room, the nearest most, so that it never cuts into
    one: as far as it reaches past its own dot (--from, in size) and the gap. */
@@ -364,17 +366,15 @@ h1, h2, h3, p { margin: 0; }
 .is-thread .marks { margin-right: 0.9em; }
 
 /* As a strip: the whole piece on one line, across a phone. A short piece stops
-   short rather than growing to fill it. */
+   short rather than growing to fill it. The 1.2em between two sections (see
+   score/line.html) is what the marks leave free. */
 .is-strip { display: flex; justify-content: space-between; --line: calc(100vw - 2 * var(--gutter)); width: min(100%, var(--units) * 0.625rem + 14px); font-size: min(0.625rem, calc((var(--line) - 14px) / var(--units))); line-height: 1; white-space: nowrap; }
-.is-strip .marks { margin-right: 1.2em; }
-.is-strip .marks:last-child { margin-right: 0; }
 .is-strip .marks i { --s: calc(0.5 + var(--d) * 0.5); --dot: calc(var(--s) * 0.5em); margin-right: calc(0.18em - 1px); }
 .is-strip .marks :is(.c, .g) { height: 0.8em; margin-right: 0.18em; }
 /* The dots are too small and too close here to make room by drawing together, so
    there is room for one reader's dot in the length of the line. */
 .is-strip .marks .is-here { --room: max(0px, max(var(--dot), 3.5px) + 5.5px - var(--dot) - 0.18em); margin-inline: calc(var(--room) - 1px) calc(var(--room) + 0.18em - 1px); }
 .is-strip .marks :is(.c, .g).is-here { margin-inline: 0 0.18em; }
-.is-strip .marks .is-here.is-short { --dot: calc(var(--s) * 0.5em); margin-inline: var(--room) calc(var(--room) + 0.18em); }
 
 /* As contents: section by section beside the text, filling as it is read. */
 /* Beside a text it may run out into the gap, and its longest row sets its size. */
@@ -462,7 +462,7 @@ h1, h2, h3, p { margin: 0; }
 .entry.is-lead { padding-top: 0; border-top: 0; }
 .entry.is-lead .entry-title { font-size: var(--title-size); line-height: 1.04; letter-spacing: -0.026em; }
 .entry.is-lead .entry-desc { margin-top: 1.25rem; }
-.entry .hint { margin-top: 1.75rem; }
+.entry .hint { margin-top: 1.75rem; text-wrap: pretty; }
 .entry .hint + .entry-score { margin-top: 0.75rem; }
 /* What is not a dot or a name there belongs to the link of the whole entry. */
 .entry-score { pointer-events: none; }
@@ -600,11 +600,17 @@ html.is-open :is(.site-header, .opener, .prose, .end) { pointer-events: none; }
 .contents .stave { position: relative; }
 .contents .marks { pointer-events: none; }
 .contents .stave-name::after { content: ""; position: absolute; inset: -0.4375rem 0; }
-/* On a phone on its side the name and the line share one row. */
+/* On a phone on its side the name and the line share one row, and the contents
+   stand in two columns. */
 @media (max-height: 30rem) and (min-width: 36rem) {
   .strip { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: 2.5rem; }
   .strip-name { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; }
   .strip .is-strip { --line: 58vw; flex: none; width: min(var(--line), var(--units) * 0.625rem + 14px); }
+  .contents { max-height: calc(100dvh - var(--from, 0px) - 1rem); padding-top: 0.75rem; }
+  .contents .is-contents { --room: calc(50vw - 1.5 * var(--gutter)); display: block; columns: 2; column-gap: var(--gutter); }
+  .contents .stave { break-inside: avoid; padding-bottom: 0.875rem; }
+  .contents .stave-name::after { inset: -0.4375rem 0 0.4375rem; }
+  .contents .hint { margin-top: 0.625rem; }
 }
 @supports not selector(:popover-open) { .contents { display: none; } }
 /* Without the script nothing would close them, so they are part of the page. */
@@ -871,8 +877,9 @@ html:not(.js) .strip { display: none; }
   .carries { --wait: 0.2s; }
   /* On a phone only the title travels, and the text comes in below it. */
   @media (max-width: 63.99rem) { .carries { --wait: 0.17s; } }
-  .gathering { --wait: 0.2s; }
-  .gathering.titled { --wait: 0.3s; }
+  .gathering { --wait: 0.26s; }
+  .gathering.titled { --wait: 0.32s; }
+  .growing { --wait: 0.27s; }
   .no-header .site-header, .no-header .site-nav a.is-active span::after { view-transition-name: none; }
   /* A title breaks the same way on both pages, so it is one title that grows,
      never two that cross. One without a counterpart comes or goes with the text. */
@@ -880,11 +887,14 @@ html:not(.js) .strip { display: none; }
   html:not(.lifted)::view-transition-new(.title) { animation: none; }
   html::view-transition-old(.title):only-child { animation: gone 0.12s ease both; }
   html::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.1s) var(--settle) both; }
-  ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.3s; }
+  /* A row is one set of dots, and takes the shape it will have as it sets off. */
+  ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.08s; }
   /* The header is on every page and holds still. */
-  html::view-transition-old(header):not(:only-child) { opacity: 0; animation: none; }
-  html::view-transition-new(header):not(:only-child) { animation: none; }
-  li:has(.is-taller) :is(.meta, .resume) { visibility: hidden; }
+  html::view-transition-old(header) { opacity: 0; animation: none; }
+  html::view-transition-new(header) { animation: none; }
+  html::view-transition-old(header):only-child { opacity: 1; animation: gone 0.12s ease both; }
+  html::view-transition-new(header):only-child { animation: come 0.2s var(--wait, 0.1s) var(--settle) both; }
+  li:has(.is-taller) :is(.meta, .resume, .marks) { visibility: hidden; }
   a:has(.is-taller) .onward-desc { clip-path: inset(round(up, var(--more) - 0.625rem, 1lh) 0 0); }
   /* Rows travel only where both pages have them. */
   @media (max-width: 63.99rem) { .is-poster .marks { view-transition-name: none !important; } }
@@ -894,7 +904,8 @@ html:not(.js) .strip { display: none; }
   .is-ground .end-ground { view-transition-name: ground; }
   .is-ground .end-inner { view-transition-name: foot; }
   ::view-transition-group(ground) { background: var(--foot); animation: none; }
-  ::view-transition-old(ground) { opacity: 0; animation: none; }
+  html::view-transition-old(ground), html::view-transition-new(ground) { opacity: 0; animation: none; }
+  html.gathered::view-transition-group(ground) { visibility: hidden; }
   .lifted::view-transition-old(.title), .lifted::view-transition-new(.title) { animation-duration: 0.06s; animation-delay: 0.06s; animation-fill-mode: both; }
   .gathering:not(.gathered) h1 .stop { opacity: 0; }
 

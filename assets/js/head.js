@@ -31,12 +31,24 @@
     left = [];
     root.classList.remove('no-header');
   };
+  // Where the full stop of a title sits in its box, and its size, for each of
+  // the two cuts of the typeface that close one.
+  const seatOf = (stop) => {
+    const [dx, dy, dr] = stop.closest('.opener') ? [0.151, 0.144, 0.061] : [0.166, 0.377, 0.074];
+    const box = stop.getBoundingClientRect();
+    const size = parseFloat(getComputedStyle(stop).fontSize);
+    return { x: box.left + dx * size, y: box.bottom - dy * size, small: dr * size, size, bottom: box.bottom };
+  };
+  const atFoot = (end) => end?.getBoundingClientRect().top < innerHeight * 0.9;
   // Whoever leaves from the foot of a page stands on its last full stop, grown
   // into a ground. On the next page it gathers into the one that closes the title.
+  // On the way back that one grows again into the ground.
   const leaveGround = () => {
+    const stop = document.querySelector('h1 .stop');
+    if (stop && !away(stop)) try { sessionStorage.setItem('fe-stop', JSON.stringify(seatOf(stop))); } catch { /* storage is off */ }
     const end = document.querySelector('.end');
     const top = end?.getBoundingClientRect().top;
-    if (!(top < innerHeight * 0.9)) return;
+    if (!atFoot(end)) return;
     try { sessionStorage.setItem('fe-ground', JSON.stringify([parseFloat(getComputedStyle(end).getPropertyValue('--r')), top, end.querySelector('.is-leaving')?.getBoundingClientRect().bottom || 0])); } catch { return; }
     end.classList.add('is-ground');
   };
@@ -80,32 +92,14 @@
   const take = (key) => {
     try { const value = JSON.parse(sessionStorage.getItem(key)); sessionStorage.removeItem(key); return value; } catch { return null; }
   };
-  const gather = (ground, titled) => {
-    if (!ground) return;
-    const [wide, top, foot] = ground;
-    const stop = document.querySelector('h1 .stop');
-    const end = document.querySelector('.end');
-    root.classList.add('gathering');
-    root.classList.toggle('titled', titled);
-    const seen = stop && !away(stop);
-    if (!seen) root.classList.remove('gathering');
-    const at = (r, x, y) => `circle(${r}px at ${x}px ${y}px)`;
+  const at = (r, x, y) => `circle(${r}px at ${x}px ${y}px)`;
+  const mix = (from, to, share) => from + (to - from) * share;
+  const moveGround = (frames, options) => root.animate(frames, { fill: 'both', pseudoElement: '::view-transition-group(ground)', ...options });
+  // The way from the ground to the full stop, in twenty steps. It sinks clear of
+  // the title first, which is still on its way up, and comes up to it as a full stop.
+  const wayOf = ([wide, top, foot], { x, y, small, size, bottom }) => {
     const whole = { width: `${innerWidth}px`, height: `${innerHeight}px`, transform: 'none' };
-    const from = { ...whole, clipPath: at(wide, innerWidth / 2, top + wide) };
-    const run = (frames, options) => root.animate(frames, { fill: 'both', pseudoElement: '::view-transition-group(ground)', ...options });
-    // No title in sight: the ground stays for the one on this page to take over,
-    // or goes with the text.
-    if (!seen) { run([{ ...from, opacity: 1 }, { ...from, opacity: 0 }], end && !away(end) ? { duration: 60, delay: 380 } : { duration: 120 }); return; }
-    // Where the full stop sits in its box, and its size, for each of the two
-    // cuts of the typeface that close a title.
-    const [dx, dy, dr] = stop.closest('.opener') ? [0.151, 0.144, 0.061] : [0.166, 0.377, 0.074];
-    const box = stop.getBoundingClientRect();
-    const size = parseFloat(getComputedStyle(stop).fontSize);
-    const [x, y, small] = [box.left + dx * size, box.bottom - dy * size, dr * size];
-    // It sinks clear of the title first, which is still on its way up, and comes
-    // up to it as a full stop.
-    const mix = (from, to, share) => from + (to - from) * share;
-    const low = Math.max(top + 2.4 * size, box.bottom + size, mix(foot, box.bottom, 0.5) + size * 0.2);
+    const low = Math.max(top + 2.4 * size, bottom + size, mix(foot, bottom, 0.5) + size * 0.2);
     const frames = [];
     for (let i = 0; i <= 20; i++) {
       const p = i / 20;
@@ -113,9 +107,34 @@
       const over = p < 0.2 ? mix(top, low, p / 0.2) : mix(low, y - small, ((p - 0.2) / 0.8) ** 1.8);
       frames.push({ ...whole, clipPath: at(r, mix(innerWidth / 2, x, p), over + r) });
     }
+    frames[0].backgroundColor = 'var(--foot)';
     frames[12].backgroundColor = 'var(--foot)';
     frames[20].backgroundColor = 'var(--mark)';
-    run(frames, { duration: titled ? 440 : 320, easing: 'cubic-bezier(0.32, 0, 0.1, 1)' }).finished.then(() => root.classList.add('gathered')).catch(() => {});
+    return frames;
+  };
+  const gather = (ground, titled) => {
+    if (!ground) return;
+    const stop = document.querySelector('h1 .stop');
+    const end = document.querySelector('.end');
+    root.classList.add('gathering');
+    root.classList.toggle('titled', titled);
+    const seen = stop && !away(stop);
+    if (!seen) {
+      root.classList.remove('gathering');
+      // No title in sight: the ground stays for the one on this page to take over,
+      // or goes with the text.
+      const [wide, top] = ground;
+      const from = { width: `${innerWidth}px`, height: `${innerHeight}px`, transform: 'none', clipPath: at(wide, innerWidth / 2, top + wide) };
+      moveGround([{ ...from, opacity: 1 }, { ...from, opacity: 0 }], end && !away(end) ? { duration: 60, delay: 380 } : { duration: 120 });
+      return;
+    }
+    // It arrives with some speed left, which the landing takes up.
+    moveGround(wayOf(ground, seatOf(stop)), { duration: titled ? 350 : 280, easing: 'cubic-bezier(0.3, 0, 0.65, 0.85)' }).finished.then(() => root.classList.add('gathered')).catch(() => {});
+  };
+  const growBack = (stop) => {
+    const end = document.querySelector('.end');
+    const ground = [parseFloat(getComputedStyle(end).getPropertyValue('--r')), end.getBoundingClientRect().top, 0];
+    moveGround(wayOf(ground, stop).reverse(), { duration: 320, easing: 'cubic-bezier(0.35, 0.15, 0.7, 1)' });
   };
 
   addEventListener('pageswap', (e) => {
@@ -130,7 +149,7 @@
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     takeBack();
-    document.querySelector('.is-ground')?.classList.remove('is-ground');
+    if (!root.classList.contains('growing')) document.querySelector('.is-ground')?.classList.remove('is-ground');
     const title = document.querySelector('.is-leaving');
     if (title) { title.classList.remove('is-leaving', 'is-taller'); title.style.width = title.style.marginBottom = ''; }
   });
@@ -142,6 +161,11 @@
     deep = /^#s([3-9]|\d\d+)$/.test(location.hash);
     takeBack();
     const ground = take('fe-ground');
+    const stop = take('fe-stop');
+    const end = document.querySelector('.end');
+    const grows = !ground && stop && window.navigation?.activation?.navigationType === 'traverse' && atFoot(end);
+    root.classList.toggle('growing', Boolean(grows));
+    if (grows) end.classList.add('is-ground');
     // A title arrives only where it is as many lines long as it was, and never
     // on the ground at the foot of a page, where it would be light on light.
     const [name, long, closed, lifted] = take('fe-title') || [];
@@ -153,13 +177,14 @@
       // The new text waits for a title or a score on its way to its place.
       const goes = (what) => document.getAnimations().some((a) => a.effect.pseudoElement?.startsWith(`::view-transition-group(${what}`));
       root.classList.toggle('carries', goes('title') || goes('row'));
-      gather(ground, goes('title'));
+      grows ? growBack(stop) : gather(ground, goes('title'));
     }).catch(() => {});
     change.finished.finally(() => {
       deep = false;
       takeBack();
       if (root.classList.contains('gathering')) root.classList.add('gathered');
-      root.classList.remove('carries', 'gathering', 'titled', 'lifted');
+      if (grows) end.classList.remove('is-ground');
+      root.classList.remove('carries', 'gathering', 'titled', 'lifted', 'growing');
     });
     // Whoever scrolls has begun to read, and nothing may pass over the text.
     const begin = () => change.skipTransition();

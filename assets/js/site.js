@@ -124,8 +124,11 @@
   const sizeOf = (dot) => {
     const em = parseFloat(getComputedStyle(dot).fontSize);
     const d = parseFloat(dot.style.getPropertyValue('--d'));
+    const wide = em * (dot.closest('.is-strip') ? 0.5 + d / 2 : d);
     const small = dot.closest('.is-contents, .is-strip, .is-thread');
-    return { wide: em * (dot.closest('.is-strip') ? 0.5 + d / 2 : d), halo: (small ? 3.5 : em * 0.45) + 5.5 };
+    // Beside or above its text a listing is long enough to be gone along.
+    const least = isThing(dot) && dot.closest('.is-contents, .is-strip') ? 30 : 0;
+    return { wide: Math.max(least, wide), halo: (small ? 3.5 : em * 0.45) + 5.5 };
   };
   const isThing = (dot) => /\b[cg]\b/.test(dot.className);
   // The reader's dot, put on a sentence or taken off it. The dots on its line
@@ -160,14 +163,14 @@
       dot.style.setProperty('--from', here.style.getPropertyValue('--d'));
     }
   };
-  // On a listing it goes along, and stops where it leaves either nothing of an
-  // end or enough of it to be seen.
+  // On a listing it goes from one end to the other, and stops where it leaves
+  // either nothing of an end or enough of it to be seen.
   const seatOn = (dot, share) => {
     const { wide, halo } = sizeOf(dot);
-    if (wide < 2 * halo + 6) return 0.5;
-    const enough = halo + 8;
-    const clear = (x) => (x < halo ? Math.max(halo - 2, x) : x < halo + 4 || wide < 2 * enough ? halo : Math.max(enough, x));
-    const x = share * wide;
+    const first = halo - 2;
+    const enough = halo + Math.min(8, (wide / 2 - halo) * 0.6);
+    const clear = (x) => (x < halo ? x : x < (halo + enough) / 2 ? halo : Math.max(enough, x));
+    const x = first + share * (wide - 2 * first);
     return (x < wide / 2 ? clear(x) : wide - clear(wide - x)) / wide;
   };
 
@@ -623,6 +626,7 @@
     const row = all('i', line);
     const here = row.indexOf(dot);
     const lineBefore = picked?.line;
+    const heard = by !== 'mouse' || (line === lineBefore && say.classList.contains('is-shown'));
     const beside = still.matches ? [] : row.map((other, i) => [other, i - here]).filter(([other, off]) => off && Math.abs(off) <= 10 && Math.abs(shape(other).y - mark.y) <= 4);
     drop();
     const moved = [dot, ...beside.map(([other]) => other)];
@@ -642,7 +646,10 @@
     const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 13, address: score.dataset.score };
     picked = mine;
     if (by === 'keys') dot.scrollIntoView({ block: 'nearest' });
-    sentencesOf(mine.address).then((marks) => {
+    // A mouse that only crosses the score calls up no words. One that goes along
+    // a row reads on at once.
+    const waited = heard ? null : new Promise((done) => { setTimeout(done, 80); });
+    Promise.all([sentencesOf(mine.address), waited]).then(([marks]) => {
       if (picked !== mine || !marks || marks.length !== dots.length) return;
       say.replaceChildren(marks[index].text);
       say.classList.toggle('is-thing', Boolean(marks[index].thing));
@@ -684,7 +691,8 @@
   // A finger picks a dot by a tap, or once it slides along a row: one that
   // scrolls the page from there wants none.
   let down = null;
-  addEventListener('pointerdown', (e) => { hand = e.pointerType; down = e; }, { passive: true });
+  let open = null;
+  addEventListener('pointerdown', (e) => { hand = e.pointerType; down = e; open = picked?.dot; }, { passive: true });
 
   // In the contents that open on a phone a whole row is a link, dots and all.
   const TALKS = ':is(.is-poster, .is-passage, .rail .is-contents)';
@@ -729,7 +737,8 @@
   document.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('.say')) { follow(e); return; }
     const dot = nearest(e);
-    if (!dot) { drop(); return; }
+    // A second tap on a dot puts its words away again.
+    if (!dot || (hand === 'touch' && dot === open)) { drop(); return; }
     pick(dot, hand);
     if (hand !== 'touch') follow(e);
   });
@@ -771,7 +780,7 @@
   // lets go by leaving.
   document.addEventListener('focusout', () => { if (picked?.by === 'keys') drop(); });
   // And a dot left under a resting pointer lets go when the keyboard moves on.
-  document.addEventListener('focusin', () => { if (picked && picked.by !== 'keys') drop(); });
+  document.addEventListener('focusin', (e) => { if (picked && picked.by !== 'keys' && e.target.matches(':focus-visible')) drop(); });
   addEventListener('scroll', () => { if (picked?.by === 'keys') place(); else drop(); }, { passive: true });
   document.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') drop(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
