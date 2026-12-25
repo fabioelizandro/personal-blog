@@ -11,7 +11,7 @@
     </header>
     <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true "travels" $slug) }}
-        <p class="hint" aria-hidden="true"><span>{{ partial "score/key.html" (slice .) }} <span class="hint-ask">Pick one to go there.</span> The&nbsp;yellow&nbsp;one is&nbsp;you.</span> <span class="hint-keys">Left and right arrows go through the sentences. Enter reads from there.</span></p>
+        <p class="hint" aria-hidden="true"><span>{{ partial "score/key.html" (slice .) }} <span class="hint-ask">Pick one to go there.</span> <span class="kind">The yellow one is you.</span></span> <span class="hint-keys">Left and right arrows go through the sentences. Enter reads from there.</span></p>
         {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     <button class="strip" type="button" popovertarget="contents">
@@ -20,7 +20,7 @@
     </button>
     <nav class="contents" id="contents" popover aria-label="In this {{ cond $isPost "post" "page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true) }}
-        <p class="hint" aria-hidden="true">{{ partial "score/key.html" (slice .) }} The yellow one is you<span class="to-go" data-minutes="{{ .ReadingTime }}"></span>.</p>
+        <p class="hint" aria-hidden="true">{{ partial "score/key.html" (slice .) }} <span class="kind">The yellow one is you<span class="to-go" data-minutes="{{ .ReadingTime }}"></span>.</span></p>
         <p class="left-aloud visually-hidden"></p>
         {{ partial "theme.html" (dict "worded" true) }}
     </nav>

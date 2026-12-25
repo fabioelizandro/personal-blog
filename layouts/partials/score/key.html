@@ -1,5 +1,11 @@
-{{- /* What the marks are, naming only the kinds there are. In: a collection of pages. */ -}}
+{{- /* What the marks are, naming only the kinds there are, and broken into lines
+     only between one kind and the next. In: a collection of pages. */ -}}
 {{- $has := dict -}}
 {{- range . }}{{ range partialCached "score/read.html" . .RelPermalink }}{{ range .marks }}{{ with .kind }}{{ $has = merge $has (dict . true) }}{{ end }}{{ end }}{{ end }}{{ end -}}
-Every dot is a sentence{{ if $has.q }}, every ring a question{{ end }}{{ if $has.c }}, every bar a piece of code{{ end }}{{ if $has.g }}, every square a picture{{ end }}.
+{{- $kinds := slice "Every dot is a sentence" -}}
+{{- if $has.q }}{{ $kinds = $kinds | append "every ring a question" }}{{ end -}}
+{{- if $has.c }}{{ $kinds = $kinds | append "every bar a piece of code" }}{{ end -}}
+{{- if $has.g }}{{ $kinds = $kinds | append "every square a picture" }}{{ end -}}
+{{- $last := sub (len $kinds) 1 -}}
+{{- range $i, $kind := $kinds }}{{ if $i }} {{ end }}<span class="kind">{{ $kind }}{{ cond (eq $i $last) "." "," }}</span>{{ end -}}
 {{- /**/ -}}

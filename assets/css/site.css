@@ -204,6 +204,7 @@ h1, h2, h3, p { margin: 0; }
 .mark { display: block; overflow: visible; }
 .mark-fe { fill: var(--accent); }
 .mark-dot { fill: var(--mark); }
+.brand .mark-dot { fill: var(--accent); }
 
 .site-nav { display: flex; align-items: center; gap: 0.25rem; font: 500 0.9375rem/1 var(--sans); }
 .site-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 clamp(0.3125rem, 3vw, 0.75rem); color: var(--ink-2); text-decoration: none; transition: color 0.2s; }
@@ -495,9 +496,9 @@ h1, h2, h3, p { margin: 0; }
 .entry.is-lead .entry-title { font-size: var(--title-size); line-height: 1.04; letter-spacing: -0.026em; }
 .entry.is-lead .entry-desc { margin-top: 1.25rem; }
 .entry .hint { margin-top: 1.75rem; }
-.hint-ask { white-space: nowrap; }
+.kind, .hint-ask { display: inline-block; }
 .note .hint-ask { display: none; }
-@media (hover: hover) and (pointer: fine) { .js .note .hint-ask { display: inline; } }
+@media (hover: hover) and (pointer: fine) { .js .note .hint-ask { display: inline-block; } }
 .entry .hint + .entry-score { margin-top: 0.75rem; }
 /* What is not a dot or a name there belongs to the link of the whole entry. */
 .entry-score { pointer-events: none; }
@@ -782,7 +783,8 @@ html:not(.js) .strip { display: none; }
   .code::before, .code-tools { position: sticky; top: 0; z-index: 1; }
   .code::before { height: 3.25rem; padding-bottom: 0.5rem; border-radius: inherit; background: linear-gradient(var(--fill) calc(100% - 0.5rem), transparent); }
   .code pre { padding-top: 0.375rem; }
-  .code-tools { justify-content: flex-end; width: fit-content; height: 2.75rem; margin: -3.25rem 0.75rem 0 auto; }
+  .code-tools { justify-content: flex-end; width: fit-content; height: 2.75rem; margin: -3.25rem 0.75rem 0.5rem auto; }
+  .code .highlight { margin-top: -0.5rem; }
 }
 
 .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) { color: var(--code-comment); font-style: italic; }
