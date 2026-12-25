@@ -146,6 +146,11 @@ a:focus-visible .stop { scale: 1; }
   .title-link:hover, a:hover .title-link { color: var(--accent); }
   a:hover .stop { scale: 1; }
 }
+/* What was pressed looks reached for until the next page is there, if that takes a while. */
+a.is-going, .is-going .stop, .site-nav .is-going span::after { transition-delay: 0.1s; }
+a.is-going { text-decoration-color: currentColor; }
+.is-going .stop { scale: 1; }
+.title-link.is-going { color: var(--accent); }
 ol, ul { margin: 0; padding: 0; list-style: none; }
 h1, h2, h3, p { margin: 0; }
 
@@ -207,19 +212,22 @@ h1, h2, h3, p { margin: 0; }
    told by its colour alone: here it says which part of the site they are in. */
 .site-nav a span { position: relative; }
 .site-nav a span::after {
+  --wide: 0.375rem;
   content: "";
   position: absolute;
   left: 50%;
   top: 1.4375em;
-  width: 0.375rem;
-  height: 0.375rem;
-  margin-left: -0.1875rem;
+  width: var(--wide);
+  height: var(--wide);
+  margin-left: calc(var(--wide) / -2);
   border-radius: 50%;
   background: var(--mark-soft);
   scale: 0;
   transition: scale 0.35s var(--settle);
 }
+@supports (width: round(1.5px, 1px)) { .site-nav a span::after { --wide: round(0.375rem, 1px); } }
 @media (hover: hover) { .site-nav a:hover span::after { scale: 0.6; } }
+.site-nav .is-going span::after { scale: 0.6; }
 .site-nav a.is-active span::after { background: var(--reader); box-shadow: 0 0 0 1.5px var(--ground), 0 0 0 3px var(--accent); scale: 1; }
 /* In a piece of writing the reader is in its text, and the header only says where that is. */
 .page-single .site-nav a.is-active span::after { background: var(--mark); box-shadow: none; }
@@ -355,8 +363,8 @@ h1, h2, h3, p { margin: 0; }
 .js .hint { display: block; }
 .hint-keys, :is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint > :first-child { display: none; }
 :is(.entry, .rail):has(:is(.stave-name, .entry-title a):focus-visible) .hint-keys { display: inline; }
-:is(.rail, .contents) .hint { margin-top: 1.5rem; }
-.rail .hint { max-width: var(--rail); text-wrap: balance; }
+:is(.rail, .contents) .hint { margin-top: 1.5rem; text-wrap: balance; }
+.rail .hint { max-width: var(--rail); }
 
 /* As a passage: any other post on the home page, wrapped like a paragraph. */
 .is-passage { display: block; touch-action: pan-y; font-size: clamp(0.875rem, 0.5rem + 0.9vw, 1.375rem); line-height: 1.6; text-wrap: balance; cursor: pointer; }
@@ -368,6 +376,8 @@ h1, h2, h3, p { margin: 0; }
 /* As a thread: in an index, where its length can be compared at a glance. */
 .is-thread { display: block; font-size: 0.4375rem; line-height: 1.8; text-wrap: balance; }
 .is-thread .marks { margin-right: 0.9em; }
+/* In a list they all have the size at which the longest fits on one line. */
+@media (min-width: 46rem) { .index .is-thread { font-size: clamp(0.3125rem, var(--column) / (1.01 * var(--longest)), 0.4375rem); } }
 
 /* As a strip: the whole piece on one line, across a phone. A short piece stops
    short rather than growing to fill it. The 1.2em between two sections (see
@@ -385,7 +395,8 @@ h1, h2, h3, p { margin: 0; }
 /* As contents: section by section beside the text, filling as it is read. */
 /* Beside a text it may run out into the gap, and its longest row sets its size. */
 .is-contents { --room: calc(100vw - 2 * var(--gutter)); display: grid; gap: 0.875rem; font-size: clamp(0.3125rem, calc(var(--room) / (1.05 * var(--longest))), 0.5625rem); }
-.rail .is-contents { --room: calc(var(--rail) + var(--gap) - 1.75rem); }
+/* There it is as large as fills the margin, where the window is high enough. */
+.rail .is-contents { --room: calc(var(--rail) + var(--gap) - 1.75rem); font-size: clamp(0.3125rem, var(--room) / (1.05 * var(--longest)), max(0.5625rem, min(0.8125rem, 1.35vh))); }
 .rail .stave-name { max-width: var(--rail); position: relative; z-index: 2; }
 .is-contents .marks i { margin-right: calc(0.24em - 1px); }
 .is-contents .marks .p { margin-right: calc(0.5em - 1px); }
@@ -423,9 +434,10 @@ h1, h2, h3, p { margin: 0; }
   opacity: 0;
   scale: 0.9;
   transform-origin: var(--ox, 50%) var(--oy, 100%);
-  transition: opacity 0.16s, scale 0.3s var(--settle), visibility 0s 0.2s;
+  transition: opacity 0.16s, scale 0.3s var(--settle), background-color 0.2s, visibility 0s 0.2s;
   visibility: hidden;
 }
+.say.is-going { background: color-mix(in srgb, #E3DAFF 16%, var(--foot)); }
 .say.is-shown { opacity: 1; scale: 1; visibility: visible; transition-delay: 0s; }
 /* Beside a post it keeps to its column, clear of the text being read. */
 .say.is-beside { max-width: min(calc(var(--rail) + var(--gap) - 1.75rem), 24rem); }
@@ -574,7 +586,7 @@ main > .index { padding-left: var(--hang); border-top: 1px solid var(--line); }
   cursor: pointer;
 }
 /* The text goes under it softly. */
-.strip::after { content: ""; position: absolute; inset: 100% 0 auto; height: 0.75rem; background: linear-gradient(var(--ground), transparent); pointer-events: none; }
+.strip::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1.125rem; background: linear-gradient(var(--ground) 0.375rem, transparent); pointer-events: none; }
 .strip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .strip:focus-visible { outline-offset: -3px; }
 .strip-name { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 1.5rem; margin-bottom: 0.3125rem; padding-top: 0.125rem; font: 500 0.875rem/1.3 var(--sans); white-space: nowrap; }
@@ -670,7 +682,7 @@ html:not(.js) .strip { display: none; }
 .prose h2 { margin: 2.4em 0 0.6em; font: 300 min(max(1.375rem, 8.8vw), clamp(1.75rem, 1.55rem + 0.85vw, 2.25rem))/1.15 var(--display); letter-spacing: -0.018em; }
 .prose h3 { margin: 2em 0 0.4em; font: 600 clamp(1.25rem, 1.18rem + 0.22vw, 1.375rem)/1.3 var(--serif); letter-spacing: -0.006em; }
 .prose h2 + h3 { margin-top: 1.2em; }
-.prose .anchor { color: inherit; text-decoration-color: transparent; text-underline-offset: 0.14em; }
+.prose .anchor { color: inherit; text-decoration-color: transparent; text-underline-offset: 0.26em; text-decoration-skip-ink: none; }
 /* It says what it does when it is reached for, and takes no room for that. */
 /* In a narrow window there is no room beside a heading, and the press says it. */
 @media (min-width: 46rem) { .js .prose .anchor::after { content: "Copy link"; content: "Copy link" / ""; display: inline-block; width: 0; text-indent: 0.8em; color: var(--ink-2); font: 500 0.9375rem/1 var(--sans); letter-spacing: 0; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; } }
@@ -726,6 +738,9 @@ html:not(.js) .strip { display: none; }
   .code:not(.is-set) pre code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
   .code:not(.is-set) .line { display: block; padding-left: calc(2ch * var(--tab)); text-indent: calc(-2ch * var(--tab)); }
 }
+/* The room at its right is for code that goes on past it, and not to be counted
+   as code when all of it is in sight. */
+.code.code.is-set:not(.is-over, .is-wrapped) pre code { padding-right: 0; }
 .code.is-wrapped pre code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .code.is-wrapped .held-code { white-space: pre; }
 .code.is-wrapped .line { --hang: calc((var(--tabs, 0) * var(--tab) + var(--spaces, 0) + 2 * var(--tab)) * 1ch); display: block; padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
@@ -777,6 +792,7 @@ html:not(.js) .strip { display: none; }
   /* What is inside starts lower than it ends, which must not make the page longer. */
   overflow: clip;
   clip-path: circle(var(--r) at 50% var(--r));
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 /* The ground itself, apart from the words on it, for it travels to the next page. */
 .end-ground { position: absolute; inset: 0; background: var(--ground); pointer-events: none; }
@@ -787,7 +803,9 @@ html:not(.js) .strip { display: none; }
   }
 }
 .end-inner { position: relative; max-width: 88rem; margin: 0 auto; padding: clamp(6rem, 13vw, 10rem) var(--gutter) 1.5rem; }
-.onward ul { display: grid; gap: 3rem; margin: 0 0 clamp(4rem, 9vw, 7rem) var(--hang); }
+.onward { display: grid; gap: 1.5rem var(--gap); margin-bottom: clamp(4rem, 9vw, 7rem); }
+.onward h2 { color: var(--ink-2); font: 400 1.0625rem/1.6 var(--sans); }
+.onward ul { display: grid; gap: 3rem; }
 .onward li { position: relative; }
 .onward .title-link { display: block; }
 .onward .title-link::after { content: ""; position: absolute; inset: 0; }
@@ -797,6 +815,7 @@ html:not(.js) .strip { display: none; }
 .onward-desc { max-width: 34em; margin-top: 0.625rem; color: var(--ink-2); font-size: 1rem; line-height: 1.55; text-wrap: pretty; }
 .onward .is-thread { margin-top: 1.125rem; font-size: 0.5rem; }
 @media (min-width: 64rem) {
+  .onward { grid-template-columns: var(--rail) minmax(0, 1fr); align-items: baseline; }
   .onward ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
   /* Two titles side by side still break as they do on their own pages. */
   .onward-title { font-size: clamp(1.25rem, (var(--column) - var(--gap)) / 2 / 15.05, 1.75rem); }
@@ -892,6 +911,7 @@ html:not(.js) .strip { display: none; }
   ::view-transition-old(root), ::view-transition-old(*):only-child { animation-duration: 0.12s; }
   ::view-transition-new(root), ::view-transition-new(*):only-child { animation-duration: 0.2s; animation-delay: var(--wait, 0.1s); animation-fill-mode: both; }
   .carries { --wait: 0.2s; }
+  .carries.in-part { --wait: 0.25s; }
   .gathering { --wait: 0.26s; }
   .gathering.titled { --wait: 0.32s; }
   .growing { --wait: 0.27s; }
@@ -901,6 +921,7 @@ html:not(.js) .strip { display: none; }
   html:not(.lifted)::view-transition-old(.title) { opacity: 0; animation: none; }
   html:not(.lifted)::view-transition-new(.title) { animation: none; }
   html::view-transition-old(.title):only-child { animation: gone 0.12s ease both; }
+  html.in-part::view-transition-old(.title):only-child { animation-duration: 0.07s; }
   html::view-transition-new(.title):only-child { animation: come 0.2s var(--wait, 0.1s) var(--settle) both; }
   /* A row is one set of dots, and takes the shape it will have as it sets off. */
   ::view-transition-old(.row), ::view-transition-new(.row) { animation-duration: 0.08s; }
@@ -912,6 +933,8 @@ html:not(.js) .strip { display: none; }
   /* Set as it will be on its own page, with room for its full stop. */
   .is-leaving.is-leaving { line-height: 1.04; letter-spacing: -0.026em; }
   .is-leaving .stop { width: auto; }
+  .word { display: inline-block; line-height: 1; view-transition-class: title; }
+  .goes-back h1 .stop { visibility: hidden; }
   li:has(.is-taller) :is(.meta, .resume), .index li:has(.is-taller) .marks { visibility: hidden; }
   li:has(.is-taller) .onward-desc { clip-path: inset(round(up, max(0px, var(--more) - 2.375rem), 1lh) 0 0); }
   /* Rows travel only where both pages have them. */
@@ -1001,7 +1024,7 @@ html:not(.js) .strip { display: none; }
 .is-turning::view-transition-old(root), .is-turning::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 /* With the system's own few colours the dots keep their shape, and what is

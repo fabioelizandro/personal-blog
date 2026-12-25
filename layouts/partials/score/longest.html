@@ -1,0 +1,13 @@
+{{- /*
+  How long the longest of several posts is when it is drawn as a thread, in ems,
+  so that CSS can set them all in one size that fits it: their lengths are there
+  to be compared. The sums go with the margins of .is-thread, and with a dot being
+  3px at least, which is 0.55em at the smallest size they get. In: pages.
+*/ -}}
+{{- $longest := 1.0 -}}
+{{- range . -}}
+  {{- $row := 0.0 -}}
+  {{- range partialCached "score/read.html" . .RelPermalink }}{{ $row = add $row 0.9 }}{{ range .marks }}{{ $row = add $row (math.Max .size 0.55) (cond .last 0.5 0.18) }}{{ end }}{{ end -}}
+  {{- $longest = math.Max $longest $row -}}
+{{- end -}}
+{{- return $longest -}}

@@ -29,6 +29,8 @@
   const takeBack = () => {
     left.forEach((element) => { element.style.viewTransitionName = element.dataset.name; });
     left = [];
+    for (const [text, words] of apart) words.replaceWith(text);
+    apart = [];
     root.classList.remove('no-header');
   };
   // Where the full stop of a title sits in its box, and its size, for each of
@@ -57,6 +59,38 @@
   const TITLE = '[style*="title-"]';
   const isTitle = (element) => /^title/.test(element.style.viewTransitionName || element.dataset.name);
   const lines = (title) => Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight));
+  // On the way back to a list a title may have to break elsewhere, so it goes
+  // word by word, as far as both pages break it in the same places. What comes
+  // after goes and comes with the text, and no word crosses another. Says which
+  // line each word is on. Words that must stay together count as one.
+  let apart = [];
+  const setApart = (title) => {
+    const name = title.style.viewTransitionName;
+    const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    let count = 0;
+    while (texts.nextNode()) if (!texts.currentNode.parentElement.closest('.stop')) apart.push([texts.currentNode, document.createElement('span')]);
+    for (const [text, words] of apart) {
+      words.append(...text.data.split(/([ \n]+)/).map((piece) => {
+        if (!piece.trim()) return piece;
+        const word = document.createElement('span');
+        word.className = 'word';
+        word.textContent = piece;
+        word.style.viewTransitionName = `${name}-${count++}`;
+        return word;
+      }));
+      text.replaceWith(words);
+    }
+    left.push(title);
+    title.dataset.name = name;
+    title.style.viewTransitionName = 'none';
+    let line = -1;
+    let last = -Infinity;
+    return [...title.querySelectorAll('.word')].map((word) => {
+      const { top, height } = word.getBoundingClientRect();
+      if (top - last > height / 2) { line += 1; last = top; }
+      return { word, line };
+    });
+  };
   let pressed = null;
   addEventListener('click', (e) => { pressed = e.target instanceof Element ? e.target.closest('a') : null; }, true);
   const leave = (url) => {
@@ -86,7 +120,9 @@
     // from the ground at the foot of a page.
     const stop = link?.querySelector('.stop');
     const closed = Boolean(stop) && parseFloat(getComputedStyle(stop).scale) > 0;
-    try { sessionStorage.setItem('fe-title', JSON.stringify([title.style.viewTransitionName, lines(title), closed, Boolean(title.closest('.end')), title.offsetWidth, parseFloat(getComputedStyle(title).fontSize)])); } catch { /* storage is off */ }
+    const name = title.style.viewTransitionName;
+    const long = own ? lines(title) : setApart(title).map(({ line }) => line);
+    try { sessionStorage.setItem('fe-title', JSON.stringify([name, long, closed, Boolean(title.closest('.end'))])); } catch { /* storage is off */ }
   };
   const take = (key) => {
     try { const value = JSON.parse(sessionStorage.getItem(key)); sessionStorage.removeItem(key); return value; } catch { return null; }
@@ -145,10 +181,13 @@
     if (url === location.href) { e.viewTransition.skipTransition(); return; }
     leave(url);
     leaveGround();
+    // On the way back its full stop may be about to grow into a ground.
+    root.classList.toggle('goes-back', e.activation?.navigationType === 'traverse');
   });
   if (document.referrer === location.href) root.classList.add('arrived');
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
+    root.classList.remove('goes-back');
     takeBack();
     if (!stands) document.querySelector('.is-ground')?.classList.remove('is-ground');
     const title = document.querySelector('.is-leaving');
@@ -172,19 +211,20 @@
     stands = Boolean(met || grows);
     root.classList.toggle('growing', Boolean(grows));
     if (stands) end.classList.add('is-ground');
-    // A title arrives only where it is as many lines long as it was, and never
-    // on the ground at the foot of a page, where it would be light on light.
-    const [name, long, closed, lifted, width, large] = take('fe-title') || [];
+    // A title that comes whole arrives only where it is as many lines long as it
+    // was, and none on the ground at the foot of a page, light on light.
+    const [name, long, closed, lifted] = take('fe-title') || [];
     root.classList.toggle('closed', Boolean(closed));
     root.classList.toggle('lifted', Boolean(lifted));
-    leaveBehind((element) => isTitle(element) && (element.style.viewTransitionName !== name || lines(element) !== long || element.closest('.end')));
-    // A title on its way back to a list gets smaller all the way, for which it
-    // must be as wide, for its size, as it was.
-    const smaller = [...document.querySelectorAll(TITLE)].find((element) => element.style.viewTransitionName === name);
-    const small = smaller && parseFloat(getComputedStyle(smaller).fontSize);
-    if (small < large * 0.95) {
-      smaller.style.width = `${width * small / large * 1.013}px`;
-      if (lines(smaller) !== long) smaller.style.width = '';
+    leaveBehind((element) => isTitle(element) && (element.style.viewTransitionName !== name || (!Array.isArray(long) && lines(element) !== long) || element.closest('.end')));
+    const back = Array.isArray(long) && [...document.querySelectorAll(TITLE)].find((element) => element.style.viewTransitionName === name);
+    if (back) {
+      let same = true;
+      setApart(back).forEach(({ word, line }, i) => {
+        same &&= line === long[i];
+        if (!same) word.style.viewTransitionName = 'none';
+      });
+      root.classList.toggle('in-part', !same);
     }
     moving(change);
     change.ready.then(() => {
@@ -197,17 +237,10 @@
       deep = false;
       takeBack();
       if (root.classList.contains('gathering')) root.classList.add('gathered');
-      if (smaller) smaller.style.width = '';
       if (stands) end.classList.remove('is-ground');
       stands = false;
-      root.classList.remove('carries', 'gathering', 'titled', 'lifted', 'growing');
+      root.classList.remove('carries', 'in-part', 'gathering', 'titled', 'lifted', 'growing');
     });
-    // Whoever scrolls has begun to read, and nothing may pass over the text.
-    const begin = () => change.skipTransition();
-    for (const kind of ['wheel', 'touchmove']) {
-      addEventListener(kind, begin, { passive: true });
-      change.finished.finally(() => removeEventListener(kind, begin));
-    }
   });
 
   // The browser holds the page still while it travels and drops every press.
@@ -216,7 +249,18 @@
   let now = null;
   const moving = (transition) => {
     now = transition;
-    transition.finished.finally(() => { if (now === transition) now = null; });
+    // Whoever scrolls has begun to read, and nothing may pass over the text. A
+    // finger at rest on a trackpad may send a pixel or two, which is no scroll.
+    let far = 0;
+    const scrolls = (e) => {
+      far += e.type === 'wheel' ? Math.abs(e.deltaY) : 8;
+      if (far < 8) return;
+      stop();
+      transition.cut ? transition.cut() : transition.skipTransition();
+    };
+    const stop = () => { for (const kind of ['wheel', 'touchmove']) removeEventListener(kind, scrolls); };
+    for (const kind of ['wheel', 'touchmove']) addEventListener(kind, scrolls, { passive: true });
+    transition.finished.finally(() => { stop(); if (now === transition) now = null; });
   };
   addEventListener('click', (e) => {
     if (!now || e.target !== root || now.again?.(e)) return;

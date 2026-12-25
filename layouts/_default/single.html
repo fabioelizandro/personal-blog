@@ -24,8 +24,11 @@
         {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     {{- /* A heading becomes a link to itself, unless it already holds one. It is done here and not in a Markdown hook, so that feeds and summaries stay plain. */}}
+    {{- /* A dash keeps to the word before it, except in code, which is copied. */}}
+    {{ $content := replace .Content " — " "&nbsp;— " }}
+    {{ range findRE `(?s)<pre.*?</pre>` .Content }}{{ $content = replace $content (replace . " — " "&nbsp;— ") . }}{{ end }}
     <div class="prose" id="opening">
-        {{ .Content | replaceRE `(<h[23] id="([^"]+)">)((?:[^<]|</?(?:em|strong|code|del|sub|sup)\b[^>]*>)+)(</h[23]>)` `$1<a class="anchor" href="#$2">$3</a>$4` | safeHTML }}
+        {{ $content | replaceRE `(<h[23] id="([^"]+)">)((?:[^<]|</?(?:em|strong|code|del|sub|sup)\b[^>]*>)+)(</h[23]>)` `$1<a class="anchor" href="#$2">$3</a>$4` | safeHTML }}
     </div>
 </article>
 {{ end }}

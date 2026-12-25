@@ -96,15 +96,11 @@
       turn.again = ({ clientX, clientY }) => { const on = clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom; if (on) back(); return on; };
       turning = { back };
       // Whoever scrolls has gone on reading: the page is what they chose, at once.
-      const cut = () => {
+      turn.cut = () => {
         if (circle) circle.onfinish = null;
         turn.skipTransition();
         if (backwards) turn.updateCallbackDone.then(untheme);
       };
-      for (const kind of ['wheel', 'touchmove']) {
-        addEventListener(kind, cut, { passive: true, once: true });
-        turn.finished.finally(() => removeEventListener(kind, cut));
-      }
       document.dispatchEvent(new CustomEvent('fe:moving', { detail: turn }));
       turn.ready.then(() => {
         if (backwards) { untheme(); turn.skipTransition(); return; }
@@ -569,6 +565,19 @@
   say.className = 'say';
   say.setAttribute('aria-hidden', 'true');
   document.body.append(say);
+  // On a slow line the next page is a while away. What was pressed says until
+  // then that it was heard.
+  const hears = (what) => {
+    one('.is-going')?.classList.remove('is-going');
+    what?.classList.add('is-going');
+  };
+  document.addEventListener('click', (e) => {
+    const link = e.target instanceof Element && e.target.closest('a[href]');
+    if (!link || e.defaultPrevented || link.target || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (link.origin === location.origin && link.pathname !== location.pathname) hears(link);
+  });
+  addEventListener('pagehide', () => hears(null));
+
   let picked = null;
 
   // What is painted of a dot, which is less than its box.
@@ -585,9 +594,10 @@
     for (const dot of picked.moved) { dot.style.scale = ''; dot.style.removeProperty('--push'); }
     picked.dot.classList.remove('is-picked');
     picked = null;
-    say.classList.remove('is-shown', 'is-touch');
+    say.classList.remove('is-shown', 'is-touch', 'is-going');
     say.style.pointerEvents = 'none';
   };
+  addEventListener('pagehide', () => { drop(); say.hidden = true; });
   const place = () => {
     const { dot, reach, under: below } = picked;
     const box = dot.getBoundingClientRect();
@@ -671,6 +681,7 @@
         go.textContent = 'Read from here';
         say.append(go);
       }
+      say.hidden = false;
       fit();
       place();
       say.classList.add('is-shown');
@@ -681,19 +692,22 @@
   const follow = (e) => {
     if (!picked) return;
     const { index, address } = picked;
-    drop();
+    const away = address !== path || !goTo;
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
+      drop();
       const link = Object.assign(document.createElement('a'), { href: `${address}#s${index + 1}`, target: '_blank', rel: 'noopener' });
       link.dispatchEvent(new MouseEvent('click', { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey }));
       return;
     }
-    if (address === path && goTo) {
-      one('.contents')?.hidePopover?.();
-      history.pushState(null, '', `#s${index + 1}`);
-      goTo(index);
-    } else {
+    if (away) {
       location.href = `${address}#s${index + 1}`;
+      hears(say);
+      return;
     }
+    drop();
+    one('.contents')?.hidePopover?.();
+    history.pushState(null, '', `#s${index + 1}`);
+    goTo(index);
   };
 
   // Not every browser says on a click whether it was a finger.
@@ -870,7 +884,7 @@
   if (listings.length) {
     // Offered only where a line runs out of the window, and remembered.
     const fit = () => listings.forEach(({ box, pre, wrap, called }) => {
-      box.classList.remove('is-wrapped');
+      box.classList.remove('is-wrapped', 'is-over');
       box.classList.add('is-set');
       const over = pre.scrollWidth > pre.clientWidth + 1;
       wrap.hidden = !over;
@@ -882,7 +896,14 @@
       const names = { tabindex: '0', role: 'group', 'aria-label': called };
       for (const [name, value] of Object.entries(names)) over && !wrapping() ? pre.setAttribute(name, value) : pre.removeAttribute(name);
     });
-    listings.forEach(({ wrap }) => wrap.addEventListener('click', () => { chosen = !wrapping(); memory.set('fe-wrap', chosen); fit(); }));
+    listings.forEach(({ wrap }) => wrap.addEventListener('click', () => {
+      // The listings above change their height as well, and this one stays put.
+      const { top } = wrap.getBoundingClientRect();
+      chosen = !wrapping();
+      memory.set('fe-wrap', chosen);
+      fit();
+      scrollBy({ top: wrap.getBoundingClientRect().top - top, behavior: 'instant' });
+    }));
     let width = 0;
     new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; fit(); } }).observe(root);
     document.fonts?.ready.then(fit);

@@ -16,7 +16,8 @@
         {{ $next := first 2 (cond (gt (len $newer) 0) $newer $older) }}
         {{ if and $newer $older }}{{ $next = slice (index $newer 0) (index $older 0) }}{{ end }}
         {{ with $next }}
-        <nav class="onward" aria-label="More writing">
+        <nav class="onward" aria-labelledby="onward">
+            <h2 id="onward">Read next</h2>
             <ul>
             {{ range . }}
             <li data-post="{{ .RelPermalink }}">

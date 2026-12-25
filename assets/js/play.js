@@ -231,11 +231,14 @@
       bar += (wide - bar) * 0.18;
       if (fine && !ball.held && !mouse.out) {
         const give = Math.max(0, 1 - (now - lastKick) / 160);
+        // It goes as the stop flies home.
+        const half = bar * (ball.going ? Math.max(0, 1 - (now - ball.going.at) / ball.going.ms) : 1);
+        const thick = Math.min(BAR_THICK, half);
         paint.strokeStyle = tone;
-        paint.lineWidth = BAR_THICK * 2;
+        paint.lineWidth = thick * 2;
         paint.beginPath();
-        paint.moveTo(mouse.x - bar + BAR_THICK, mouse.y + give * give * 5);
-        paint.lineTo(mouse.x + bar - BAR_THICK, mouse.y + give * give * 5);
+        paint.moveTo(mouse.x - half + thick, mouse.y + give * give * 5);
+        paint.lineTo(mouse.x + half - thick, mouse.y + give * give * 5);
         paint.stroke();
       }
       tick = requestAnimationFrame(step);

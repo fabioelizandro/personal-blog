@@ -254,8 +254,8 @@ One mark for each sentence, in reading order, sized by its number of words, in r
 
 - **Poster**: the newest post on the home page, with section names in the margin.
 - **Passage**: other posts on the home page, wrapped like a paragraph.
-- **Thread**: one small line in an index or at the end of a page.
-- **Contents**: beside a post, section by section, at up to 0.5625rem. The longest row sets the size, and may run out into the gap.
+- **Thread**: one small line in an index or at the end of a page. In a list every thread is set in one size, the one at which the longest post still fits on a line from 64rem on, so a longer post has a longer line.
+- **Contents**: beside a post, section by section, at up to 0.8125rem, less in a low window. The longest row sets the size so that the drawing fills its margin, and may run out into the gap.
 - **Strip**: on one line across a phone. A short piece stops short; its dots are never larger than 0.625rem.
 
 At poster and passage size the violet is laid on like ink, thinner for a short sentence and full for a long one. Beside a text the score starts pale and fills as it is read, and a listing fills along its length. The reader's dot is larger than some of those around it, so they move aside, each a little less than the one before, and it never cuts into one or presses two together; near the start of a row they move to the right, for the row begins on a line, and the reader's ring stands on that line as well. The strip keeps room for it in its length instead. On a phone on its side the strip is one low row, the name at the left and the line at the right. On a listing it goes from one end to the other as the reader does, in the strip as well, and stops only where it leaves nothing of an end, or enough of it to be seen as a bar. A listing too short for that grows to 30px while they are on it, and a picture is replaced by it; in the index and on the home page, where the dot only marks a place, a short listing is replaced by it, as a sentence is.
@@ -278,7 +278,7 @@ A heading in the text is a link to itself. Reached for, it says "Copy link", and
 
 ### Code
 
-On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines" or "Unwrap lines": a button names what it will do. A phone wraps to begin with. The code, not its box, stands on the line the text hangs from. Code within a sentence stays in one piece where there is room for it. The choice is remembered. A wrapped line goes on further in than the code it opens, and keeps its closing brace with the word before, so that it is not read as a new line. Where a line goes on out of sight it fades at the edge, until its end is reached. Beside the margin the line with the buttons stays in sight for as long as the listing does, and the code goes under it whole. On a phone a listing runs from edge to edge.
+On the fill, with the language at the left of its first line and, at the right, "Copy" and, only where a line runs out of sight, "Wrap lines" or "Unwrap lines": a button names what it will do. A phone wraps to begin with. The code, not its box, stands on the line the text hangs from. Code within a sentence stays in one piece where there is room for it. The choice is remembered. A wrapped line goes on further in than the code it opens, and keeps its closing brace with the word before, so that it is not read as a new line. Wrapping changes every listing on the page, and the button that was pressed stays under the finger. Where a line goes on out of sight it fades at the edge, until its end is reached; where every line fits, nothing fades. Beside the margin the line with the buttons stays in sight for as long as the listing does, and the code goes under it whole. On a phone a listing runs from edge to edge.
 
 ### Quotation
 
@@ -292,7 +292,7 @@ A reader who left a post half read finds their yellow dot on every score of it, 
 
 ### The end
 
-The last full stop rises as the page runs out and grows until it is the ground. In it are the newer and the older post, or, at either end of the list, the next two in the one direction there is, each with its title, its date and reading time, its description and its score, in the order they have in the lists, then the monogram, which leads home, the year, and four links: all posts, two profiles and the feed.
+The last full stop rises as the page runs out and grows until it is the ground. In it, under "Read next", are the newer and the older post, or, at either end of the list, the next two in the one direction there is, each with its title, its date and reading time, its description and its score, in the order they have in the lists, then the monogram, which leads home, the year, and four links: all posts, two profiles and the feed.
 
 ### Things to find
 
@@ -317,7 +317,7 @@ Each page has a 1200 by 630 picture for link previews: the monogram, the title a
 | Score beside a text | one dot fills at a time | says how far along the reader is |
 | Page not found | the full stop rolls off its title, once, 1.9s | says what happened |
 
-**The In Sight Rule.** Between pages only what is on the screen travels, one title goes with the reader, broken into the lines it will have where it arrives, and one that cannot keep its lines fades with the text around it. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll. The second half of a double press does nothing.
+**The In Sight Rule.** Between pages only what is on the screen travels, one title goes with the reader. On the way into a post it is broken into the lines it will have there before it sets off. On the way back to a list it goes word by word, as far as both pages break it in the same places, and the rest of it goes and comes with the text, so no word crosses another. Nothing passes over text that can be read. The hand comes first: a press made while things move ends the motion and does what it asked, and so does a scroll, though not the pixel or two that a finger at rest on a trackpad sends. The second half of a double press does nothing. What was pressed looks pressed until the next page is there: on a slow line a title takes its colour and its full stop, and the words by a dot stay open and grow lighter.
 
 Eased state changes use `cubic-bezier(0.16, 1, 0.3, 1)`. Under `prefers-reduced-motion` all of it is still, and every page is complete without it.
 

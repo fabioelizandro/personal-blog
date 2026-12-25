@@ -1,8 +1,9 @@
 {{- /* Posts as an index, newest first, year by year. In: a collection of pages. */ -}}
+{{ $longest := partial "score/longest.html" . }}
 {{ range .ByDate.Reverse.GroupByDate "2006" }}
 <section class="year">
     <h2>{{ .Key }}</h2>
-    <ol class="index">
+    <ol class="index" style="--longest:{{ printf "%.1f" $longest }}">
         {{ range .Pages }}
         {{ partial "row.html" (dict "page" . "date" "2 January" "level" 3) }}
         {{ end }}
