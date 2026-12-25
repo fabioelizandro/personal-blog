@@ -232,7 +232,7 @@ A page is up to 88rem wide with a gutter of 5vw. From 1700px on, the size of eve
 - **Home**: one sentence saying who writes here and about what, and a link to all posts; the newest post with its title, its opening and its score at poster size, one row to a section, the names in the margin; then every other post with its score as a passage. On a phone the newest post is a passage too, only larger, so that the next post is near.
 - **Post**: the author and the date in the margin beside the title, then the contents beside the text, where they stay in sight. In a narrow window the score is one line under the title that stays at the top and opens the contents.
 - **Index**: posts year by year, with the year in the margin and each score as one line, so lengths can be compared at a glance. A whole entry is the link.
-- **End**: every page closes in the last full stop, grown into the ground the next post stands on, with the posts on either side in it.
+- **End**: every page closes in the last full stop, grown into the ground the next post stands on, with the posts on either side in it. However large a reader sets the letters, it reaches the corners of all that stands on it.
 
 There are three breakpoints: 46rem (the poster, and a listing with corners and a larger size), 64rem (the margin) and 80rem (the two posts at the end of a page side by side, their scores on one line). A listing always runs to the edge of the page, further than the text. A window under 30rem high, a phone on its side, has a smaller title, so that its first screen has text on it. A phone enlarged twice over has smaller headings, each still larger than those below it.
 

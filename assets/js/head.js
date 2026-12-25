@@ -45,6 +45,11 @@
     const size = parseFloat(getComputedStyle(stop).fontSize);
     return { x: box.left + dx * size, y: box.bottom - dy * size, small: dr * size, size, bottom: box.bottom };
   };
+  // How far the ground reaches: at least to the corners of all that stands on it.
+  const reachOf = (end) => {
+    const style = getComputedStyle(end);
+    return Math.max(parseFloat(style.getPropertyValue('--r')), style.getPropertyValue('--whole') * Math.hypot(end.offsetWidth, end.offsetHeight) / 2);
+  };
   const atFoot = (end) => end?.getBoundingClientRect().top < innerHeight * 0.9;
   const FOOT = `fe-foot ${location.pathname}`;
   // Whoever leaves from the foot of a page stands on its last full stop, grown
@@ -56,7 +61,7 @@
     const end = document.querySelector('.end');
     const top = end?.getBoundingClientRect().top;
     if (!atFoot(end)) return;
-    const wide = parseFloat(getComputedStyle(end).getPropertyValue('--r'));
+    const wide = reachOf(end);
     try {
       sessionStorage.setItem('fe-ground', JSON.stringify([wide, top, end.querySelector('.is-leaving')?.getBoundingClientRect().bottom || 0]));
       sessionStorage.setItem(FOOT, wide / innerWidth);
@@ -159,7 +164,7 @@
   const groundOf = (end) => {
     let kept = 0;
     try { kept = sessionStorage.getItem(FOOT) * innerWidth; } catch { /* storage is off */ }
-    return [kept || parseFloat(getComputedStyle(end).getPropertyValue('--r')), end.getBoundingClientRect().top];
+    return [kept || reachOf(end), end.getBoundingClientRect().top];
   };
   const gather = (ground, titled, met) => {
     if (!ground) return;

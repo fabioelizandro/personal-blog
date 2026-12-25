@@ -9,16 +9,16 @@
         <p class="meta"><a href="{{ "about/" | relURL }}" rel="author">{{ site.Title }}</a> <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time> <span>{{ .ReadingTime }} min read</span>{{ if .Draft }} <span class="tag">Draft</span>{{ end }} <span class="resume" hidden><a href="#opening">Continue</a></span></p>
         {{ end }}
     </header>
-    <nav class="rail" aria-label="In this {{ cond $isPost "post" "page" }}">
+    <nav class="rail" aria-label="{{ cond $isPost "In this post" "On this page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true "travels" $slug) }}
         <p class="hint" aria-hidden="true"><span>{{ partial "score/key.html" (slice .) }} <span class="hint-ask">Pick one to go there.</span> <span class="kind">The yellow one is you.</span></span> <span class="hint-keys">Left and right arrows go through the sentences. Enter reads from there.</span></p>
         {{ partial "theme.html" (dict "worded" true) }}
     </nav>
     <button class="strip" type="button" popovertarget="contents">
-        <span class="strip-name"><span class="strip-text">In this {{ cond $isPost "post" "page" }}</span>{{ if gt .ReadingTime 1 }}<span class="strip-left" data-minutes="{{ .ReadingTime }}"></span>{{ end }}</span>
+        <span class="strip-name"><span class="strip-text">{{ cond $isPost "In this post" "On this page" }}</span>{{ if gt .ReadingTime 1 }}<span class="strip-left" data-minutes="{{ .ReadingTime }}"></span>{{ end }}</span>
         {{ partial "score/line.html" (dict "page" . "class" "is-strip" "fit" true) }}
     </button>
-    <nav class="contents" id="contents" popover aria-label="In this {{ cond $isPost "post" "page" }}">
+    <nav class="contents" id="contents" popover aria-label="{{ cond $isPost "In this post" "On this page" }}">
         {{ partial "score/score.html" (dict "page" . "class" "is-contents" "here" true) }}
         <p class="hint" aria-hidden="true">{{ partial "score/key.html" (slice .) }} <span class="kind">The yellow one is you.</span> <span class="hint-touch">Tap a heading twice to copy its link.</span></p>
         {{ partial "theme.html" (dict "worded" true) }}
