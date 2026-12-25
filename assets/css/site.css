@@ -278,6 +278,8 @@ h1, h2, h3, p { margin: 0; }
   color: var(--deep);
   vertical-align: middle;
 }
+/* Upright, or the browser fetches the italic for a page without a letter of it. */
+.marks i, .end-ground { font-style: normal; }
 .marks i::before { content: ""; position: absolute; inset: 0; background: currentColor; clip-path: circle(var(--dot)); }
 .marks .p { margin-right: calc(0.5em - 1px); }
 .held { display: inline-flex; align-items: center; vertical-align: middle; }
