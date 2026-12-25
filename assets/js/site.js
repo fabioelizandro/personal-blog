@@ -639,8 +639,9 @@
     const dots = all('.marks i', score);
     const index = dots.indexOf(dot);
     const mark = shape(dot);
-    // It swells, and the others on its line make room.
-    const grow = Math.max(1 + 6 / mark.width, Math.min(2.6, 16 / mark.width));
+    // It swells, less where the lines are close, and the others on its line make room.
+    const thread = score.matches('.is-thread');
+    const grow = Math.max(1 + (thread ? 3 : 6) / mark.width, Math.min(2.6, (thread ? 11 : 16) / mark.width));
     const room = mark.width * (grow - 1) / 2 + 4;
     const line = dot.closest('.marks');
     const row = all('i', line);
@@ -660,8 +661,9 @@
     for (const [other, off] of beside) other.style.setProperty('--push', `${Math.sign(off) * room * spread(Math.abs(off) - 1) + push * (off < 0 ? 1 : spread(off))}px`);
     dot.classList.add('is-picked');
     // Its words open on the side the pointer came from, never in its way, and
-    // stay on that side while it goes along a row.
-    if (by !== 'mouse') under = false;
+    // stay on that side while it goes along a row. With the keyboard they keep
+    // clear of the title it is on.
+    if (by !== 'mouse') under = thread;
     else if (line !== lineBefore) under = drift < -2;
     const mine = { dot, line, moved, index, by, under, reach: mark.height * grow / 2 + 13, address: score.dataset.score };
     picked = mine;
@@ -674,6 +676,7 @@
       say.replaceChildren(marks[index].text);
       say.classList.toggle('is-thing', Boolean(marks[index].thing));
       say.classList.toggle('is-touch', touch);
+      say.classList.toggle('is-lit', Boolean(dot.closest('.end')));
       say.classList.toggle('is-beside', Boolean(dot.closest('.rail')));
       if (touch) {
         const go = document.createElement('span');
@@ -719,7 +722,7 @@
   addEventListener('pointerdown', (e) => { hand = e.pointerType; down = e; open = picked?.dot; }, { passive: true });
 
   // In the contents that open on a phone a whole row is a link, dots and all.
-  const TALKS = ':is(.is-poster, .is-passage, .rail .is-contents)';
+  const TALKS = ':is(.is-poster, .is-passage, .is-thread, .rail .is-contents)';
   const nearest = (e) => {
     const holder = e.target instanceof Element && e.target.closest(`${TALKS} .marks`);
     if (!holder) return null;
@@ -783,13 +786,13 @@
   // With a keyboard, the arrows walk the sentences from a section's name or a
   // post's title, and Enter goes to the one being said.
   const walks = (link) => {
-    const entry = link.closest('.entry');
+    const entry = link.closest('.entry, .index li, .onward li');
     const score = link.closest(TALKS) || (entry && all(TALKS, entry).find((of) => of.getClientRects().length));
     const dots = score && all('.marks i', score);
     return dots?.length ? { dots, from: dots.indexOf(one('.marks i', link.closest('.stave') || score)) } : null;
   };
   document.addEventListener('keydown', (e) => {
-    const link = document.activeElement?.closest?.('.stave-name, .entry-title a');
+    const link = document.activeElement?.closest?.('.stave-name, .title-link');
     if (!link || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Enter' && picked?.by === 'keys') { e.preventDefault(); follow(); return; }
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -914,6 +917,7 @@
      the reader where they are. A finger may come down on one by chance, so the
      first touch only says what the second will do. */
   let touched = null;
+  all('.anchor').forEach((anchor) => anchor.setAttribute('aria-description', 'Copies a link to this section'));
   document.addEventListener('click', async (e) => {
     const anchor = e.target instanceof Element && e.target.closest('.anchor');
     if (!anchor || e.metaKey || e.ctrlKey || e.shiftKey) return;
